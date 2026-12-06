@@ -57,7 +57,8 @@ if (builder.Configuration.GetValue<bool>("Store:CashOnDelivery"))
 }
 
 var app = builder.Build();
-if (args.Contains("--migrate") || args.Contains("--provision-staff") || args.Contains("--seed-preview") || args.Contains("--seed-catalog"))
+var firstProductionOwner = args.Contains("--provision-first-owner");
+if (firstProductionOwner || args.Contains("--migrate") || args.Contains("--provision-staff") || args.Contains("--seed-preview") || args.Contains("--seed-catalog"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     if (args.Contains("--migrate"))
@@ -70,7 +71,7 @@ if (args.Contains("--migrate") || args.Contains("--provision-staff") || args.Con
         await LyneCatalogSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<StoreDb>(), preview);
     }
     else
-        await StaffProvisioning.RunAsync(scope.ServiceProvider, app.Configuration);
+        await StaffProvisioning.RunAsync(scope.ServiceProvider, app.Configuration, firstProductionOwner);
     return;
 }
 

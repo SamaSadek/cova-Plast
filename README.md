@@ -63,7 +63,9 @@ docker compose run --rm web --migrate
 docker compose up -d web
 ```
 
-Back up PostgreSQL and the Data Protection key volume. Point the registered domain at the deployment after the hosting target is chosen. Configure the reverse proxy to serve `https://cova-plast.com` over TLS and forward to the loopback-bound web process. Storefront and staff cookies require HTTPS. Production staff onboarding requires the managed identity integration.
+Back up PostgreSQL, uploaded photos, and the Data Protection key volume. Point the registered domain at the deployment after the hosting target is chosen. Configure the reverse proxy to serve `https://cova-plast.com` over TLS and forward to the loopback-bound web process. Storefront and staff cookies require HTTPS.
+
+To create the first production owner, run `dotnet /app/Store.Web.dll --provision-first-owner` once in the deployed image after migrating the database. Supply `Staff__Username` and `Staff__Password` as deployment secrets. Use a unique password of at least 14 characters that meets ASP.NET Identity complexity requirements. This command stops if an owner already exists. Remove the temporary provisioning secrets afterward and restore the usual migration command if you used a pre-deploy command. Additional production staff onboarding and owner recovery still need a production workflow.
 
 Canonical URLs and the sitemap use `https://cova-plast.com` by default. Override it with `STORE_PUBLIC_ORIGIN` in Compose or `Store__PublicOrigin` for direct deployments. After the storefront is reachable over HTTPS, verify the domain in Google Search Console, submit `/sitemap.xml`, and inspect a product URL in each language.
 
