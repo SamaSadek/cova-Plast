@@ -1,0 +1,18 @@
+@page "/contact"
+@inject Store.Web.Features.Content.ContentService StoreCopy
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var copy = await StoreCopy.ReadAsync(true, HttpContext.RequestAborted);
+    ViewData["Title"] = ar ? "كلمنا" : "Contact Us";
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    <h2>@(ar ? "البريد الإلكتروني" : "Email")</h2>
+    @if (copy.PublicEmail is { Length: > 0 } address)
+    {
+        <p><a href="@("mailto:" + Uri.EscapeDataString(address).Replace("%40", "@"))"><bdi>@address</bdi></a></p>
+    }
+    else { <p>@(ar ? copy.EmailPlaceholderArabic : copy.EmailPlaceholderEnglish)</p> }
+    <h2>@(ar ? "طرق التواصل" : "Our contacts")</h2>
+    <p class="page-copy">@(ar ? copy.ContactsArabic ?? copy.ContactsPlaceholderArabic : copy.ContactsEnglish ?? copy.ContactsPlaceholderEnglish)</p>
+</section>

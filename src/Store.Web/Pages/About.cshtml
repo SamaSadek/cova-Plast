@@ -1,0 +1,11 @@
+@page "/about"
+@inject Store.Web.Features.Content.ContentService StoreCopy
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var copy = await StoreCopy.ReadAsync(true, HttpContext.RequestAborted);
+    ViewData["Title"] = ar ? "عن كوفا" : "About Us";
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    <p class="page-copy">@(ar ? copy.AboutArabic : copy.AboutEnglish)</p>
+</section>

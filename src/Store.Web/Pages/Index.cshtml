@@ -1,0 +1,63 @@
+@page
+@model IndexModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    ViewData["Title"] = T("Lyne collection", "مجموعة لاين");
+}
+<section class="hero lyne-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">@T("COVA PLAST / SEATING", "كوفا بلاست / كراسي")</p>
+        <h1>@T("Lyne", "لاين")</h1>
+        <p class="hero-description">@T("Distinct lines. Easy seating.", "خطوط مميزة. جلوس مريح.")</p>
+        <div class="hero-actions">
+            <a class="button" href="#collection">@T("Shop the collection", "تسوّق المجموعة") <span aria-hidden="true">↗</span></a>
+            <a class="story-link" href="#lyne-story">@T("Meet Lyne", "تعرّف على لاين") <span aria-hidden="true">↓</span></a>
+        </div>
+    </div>
+    <div class="hero-photo">
+        <img src="~/images/lyne-teal-three-quarter-transparent.webp" alt="@T("Lyne chair in teal", "كرسي لاين باللون الفيروزي")" fetchpriority="high">
+    </div>
+</section>
+<section class="lyne-story" id="lyne-story" aria-labelledby="story-title">
+    <div class="story-stage">
+        <div class="story-track" aria-hidden="true"></div>
+        <img class="story-chair story-teal" src="~/images/lyne-teal-three-quarter-transparent.webp" alt="" decoding="async">
+        <img class="story-chair story-red" src="~/images/lyne-red-three-quarter-transparent.webp" alt="" decoding="async">
+        <div class="story-copy">
+            <h2 id="story-title">@T("Drawn in lines.", "تصميم ترسمه الخطوط.")</h2>
+            <p>@T("Follow the curves from the open back to the seat.", "تتبّع الانحناءات من الظهر المفتوح إلى المقعد.")</p>
+        </div>
+        <div class="story-close">
+            <p>@T("See how the silhouette changes with a different finish.", "شاهد كيف يتغيّر شكل الكرسي مع لون مختلف.")</p>
+            <a href="#studio">@T("Explore the studio views", "استكشف صور الاستوديو") <span aria-hidden="true">↓</span></a>
+        </div>
+    </div>
+</section>
+<section class="details studio" id="studio" aria-labelledby="studio-title">
+    <div class="wrap details-grid studio-grid">
+        <div>
+            <h2 id="studio-title">@T("Lyne from every angle", "لاين من كل زاوية")</h2>
+            <p>@T("Explore the shape of Lyne in teal and red.", "استكشف شكل كرسي لاين بالفيروزي والأحمر.")</p>
+        </div>
+        <figure class="studio-gallery" data-gallery>
+            <div class="angle-photo">
+                <img src="~/images/lyne-teal-three-quarter.webp" alt="@T("Teal chair, three-quarter view", "الكرسي الفيروزي من زاوية")" loading="lazy">
+                <img src="~/images/lyne-teal-front.webp" alt="@T("Teal chair, front view", "الكرسي الفيروزي من الأمام")" loading="lazy" hidden>
+                <img src="~/images/lyne-teal-rear.webp" alt="@T("Teal chair, rear view", "الكرسي الفيروزي من الخلف")" loading="lazy" hidden>
+                <img src="~/images/lyne-red-three-quarter.webp" alt="@T("Red chair, three-quarter view", "الكرسي الأحمر من زاوية")" loading="lazy" hidden>
+                <img src="~/images/lyne-red-front.webp" alt="@T("Red chair, front view", "الكرسي الأحمر من الأمام")" loading="lazy" hidden>
+                <img src="~/images/lyne-red-side.webp" alt="@T("Red chair, side view", "الكرسي الأحمر من الجانب")" loading="lazy" hidden>
+            </div>
+            <div class="gallery-controls" hidden>
+                <button type="button" data-step="-1" aria-label="@T("Previous photo", "الصورة السابقة")"><span aria-hidden="true">←</span></button>
+                <div aria-live="polite" aria-atomic="true">
+                    <span data-caption>@T("Teal chair, three-quarter view", "الكرسي الفيروزي من زاوية")</span>
+                    <bdi data-count>1 / 6</bdi>
+                </div>
+                <button type="button" data-step="1" aria-label="@T("Next photo", "الصورة التالية")"><span aria-hidden="true">→</span></button>
+            </div>
+        </figure>
+    </div>
+</section>
+<partial name="_Collection" model="Model" />

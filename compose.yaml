@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: covaplast
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - store-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d covaplast"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Store: ${STORE_CONNECTION_STRING:?Set STORE_CONNECTION_STRING}
+      Store__CashOnDelivery: ${STORE_CASH_ON_DELIVERY:-false}
+      Store__OrderTokenKey: ${STORE_ORDER_TOKEN_KEY:-}
+      Notifications__SmtpHost: ${STORE_SMTP_HOST:-}
+      Notifications__SmtpPort: ${STORE_SMTP_PORT:-587}
+      Notifications__From: ${STORE_SMTP_FROM:-}
+      Notifications__SmtpUsername: ${STORE_SMTP_USERNAME:-}
+      Notifications__SmtpPassword: ${STORE_SMTP_PASSWORD:-}
+      DataProtection__KeyPath: /home/app/.aspnet/DataProtection-Keys
+    ports:
+      - "127.0.0.1:${STORE_WEB_PORT:-8080}:8080"
+    volumes:
+      - store-keys:/home/app/.aspnet/DataProtection-Keys
+volumes:
+  store-db:
+  store-keys:

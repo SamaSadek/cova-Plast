@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+.local-tools/
+.env
+.env.preview
+TestResults/

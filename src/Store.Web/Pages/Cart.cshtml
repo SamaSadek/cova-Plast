@@ -1,0 +1,37 @@
+@page
+@model CartModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    ViewData["Title"] = T("Your cart", "سلتك");
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    @if (Model.Unavailable) { <p role="alert" class="notice">@T("That quantity is unavailable.", "هذه الكمية غير متاحة.")</p> }
+    @if (Model.Cart is { Items.Count: > 0 } cart)
+    {
+        <ul class="rows">
+        @foreach (var line in cart.Items)
+        {
+            <li>
+                <h3>@(ar ? line.Variant.Product.ArabicName : line.Variant.Product.Name)</h3>
+                <p>@((line.Variant.Price / 100m).ToString("N2")) @T("EGP each", "ج.م. للقطعة")</p>
+                @if (line.Variant.Price == 0 && !PreviewOrders.AllowUnpriced) { <p>@T("Price coming soon", "السعر قريبًا")</p> }
+                <form method="post" asp-page-handler="Update">
+                    <input type="hidden" name="variantId" value="@line.VariantId">
+                    <label for="qty-@line.VariantId">@T("Quantity", "الكمية")</label>
+                    <input id="qty-@line.VariantId" name="quantity" type="number" min="1" max="99" value="@line.Quantity">
+                    <button>@T("Update", "تحديث")</button>
+                    <button name="quantity" value="0" formaction="@Url.Page("/Cart", "Remove", new { variantId = line.VariantId })">@T("Remove", "حذف")</button>
+                </form>
+            </li>
+        }
+        </ul>
+        @if (PreviewOrders.AllowUnpriced || cart.Items.All(i => i.Variant.Price > 0))
+        {
+            <a class="button" asp-page="/Checkout">@T("Checkout", "إتمام الطلب")</a>
+        }
+        else { <p>@T("Remove unpriced items to continue.", "شيل المنتجات اللي لسه مالهاش سعر عشان تكمّل.")</p> }
+    }
+    else { <p>@T("Your cart is empty.", "سلتك فاضية.")</p><a asp-page="/Products">@T("Explore the collection", "استكشف المجموعة")</a> }
+</section>

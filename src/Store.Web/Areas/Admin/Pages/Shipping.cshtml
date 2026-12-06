@@ -1,0 +1,14 @@
+﻿@page
+@model Store.Web.Areas.Admin.Pages.ShippingModel
+@{ ViewData["Title"] = "Delivery and checkout"; }
+<section class="wrap narrow">
+    <h1>Delivery and checkout</h1>
+    <p>One nationwide fee applies per order. Saving changes the next quote.</p>
+    @if (Model.Saved) { <p role="status">Delivery fee saved.</p> }
+    <form method="post" class="fields">
+        <label asp-for="Fee">Nationwide delivery fee in piastres</label>
+        <input asp-for="Fee" type="number" min="0" max="1000000000" required>
+        <span asp-validation-for="Fee"></span>
+        <button>Save fee</button>
+    </form>
+</section>

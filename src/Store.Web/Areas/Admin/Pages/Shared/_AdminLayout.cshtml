@@ -1,0 +1,43 @@
+@{
+    var page = (ViewContext.RouteData.Values["page"] as string) ?? "";
+    var history = Context.Request.Query["view"] == "past";
+    string? Active(string target) => page == target ? "page" : null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>@ViewData["Title"] · Cova Admin</title>
+    <link rel="stylesheet" href="~/admin.css" asp-append-version="true">
+</head>
+<body>
+<a class="skip" href="#admin-main">Skip to content</a>
+<div class="admin-shell">
+    <aside class="sidebar">
+        <a class="admin-brand" asp-page="/Index"><img src="~/images/cova.png" alt="Cova"><span>Store admin</span></a>
+        <nav aria-label="Admin navigation">
+            <a asp-page="/Index" aria-current="@Active("/Index")">Statistics</a>
+            <a asp-page="/Orders" aria-current="@(page == "/Orders" && !history ? "page" : null)">Pending orders</a>
+            <a asp-page="/Orders" asp-route-view="past" aria-current="@(page == "/Orders" && history ? "page" : null)">Past orders</a>
+            <a asp-page="/Catalog" aria-current="@Active("/Catalog")">Edit products</a>
+            <a asp-page="/Content" aria-current="@Active("/Content")">Pages and contact</a>
+            @if (User.IsInRole("Owner"))
+            {
+                <a asp-page="/Shipping" aria-current="@Active("/Shipping")">Delivery settings</a>
+                <environment include="Development"><a asp-page="/Team" aria-current="@Active("/Team")">Add admin</a></environment>
+            }
+            <a asp-page="/Profile" aria-current="@Active("/Profile")">Edit profile</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <a asp-area="" asp-page="/Index">View storefront ↗</a>
+            <form method="post" asp-page="/Orders" asp-page-handler="SignOut"><button class="quiet">Sign out</button></form>
+        </div>
+    </aside>
+    <main class="admin-main" id="admin-main">
+        @RenderBody()
+    </main>
+</div>
+</body>
+</html>

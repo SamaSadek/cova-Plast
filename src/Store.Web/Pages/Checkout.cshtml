@@ -1,0 +1,57 @@
+@page
+@model CheckoutModel
+@using Microsoft.AspNetCore.Localization
+@{
+    var culture = HttpContext.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture ?? CultureInfo.CurrentCulture;
+    var ar = culture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    string Money(long value) => (value / 100m).ToString("N2", culture) + " " + T("EGP", "ج.م.");
+    ViewData["Title"] = T("Checkout", "إتمام الطلب");
+    ViewData["CheckoutLanguageForm"] = Model.Enabled;
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    @if (PreviewOrders.AllowUnpriced)
+    {
+        <p role="status">@T("Test checkout. No order will be fulfilled or payment collected.", "ده طلب تجريبي. مفيش توصيل أو تحصيل فلوس.")</p>
+    }
+    @if (!Model.Enabled)
+    {
+        <p>@T("Checkout is currently unavailable.", "إتمام الطلب غير متاح حالياً.")</p>
+    }
+    else
+    {
+        <form method="post" class="fields" id="checkout-form">
+            <div asp-validation-summary="All" role="alert"></div>
+            <label asp-for="Input.Name">@T("Full name", "الاسم الكامل")</label>
+            <input asp-for="Input.Name" autocomplete="name" maxlength="120" required>
+            <label asp-for="Input.Email">@T("Email (optional)", "البريد الإلكتروني (اختياري)")</label>
+            <input asp-for="Input.Email" type="email" autocomplete="email" maxlength="254">
+            <label asp-for="Input.Phone">@T("Phone", "الهاتف")</label>
+            <input asp-for="Input.Phone" type="tel" autocomplete="tel" maxlength="25" required>
+            <p>@T("Delivery throughout Egypt", "التوصيل لكل محافظات مصر")</p>
+            <input asp-for="Input.Country" type="hidden">
+            <label asp-for="Input.Governorate">@T("Governorate", "المحافظة")</label>
+            <input asp-for="Input.Governorate" autocomplete="address-level1" maxlength="120" required>
+            <label asp-for="Input.City">@T("City or village", "المدينة أو القرية")</label>
+            <input asp-for="Input.City" autocomplete="address-level2" maxlength="120" required>
+            <label asp-for="Input.Address">@T("Delivery address", "عنوان التوصيل")</label>
+            <textarea asp-for="Input.Address" autocomplete="street-address" maxlength="400" required></textarea>
+            @if (Model.Quote is { } quote)
+            {
+                @if (Model.ReviewAgain) { <p role="status">@T("Please review and confirm this updated quote.", "راجع عرض السعر المحدّث وأكّده.")</p> }
+                <ul>
+                    @foreach (var line in quote.Lines) { <li>@line.Quantity × @(ar ? line.ArabicName : line.Name) · @Money(line.Total)</li> }
+                </ul>
+                <dl class="totals">
+                    <dt>@T("Subtotal, tax included", "المجموع شامل الضريبة")</dt><dd>@Money(quote.Subtotal)</dd>
+                    <dt>@T("Delivery", "التوصيل")</dt><dd>@Money(quote.ShippingFee)</dd>
+                    <dt><strong>@T("Total", "الإجمالي")</strong></dt><dd><strong>@Money(quote.Total)</strong></dd>
+                </dl>
+                <input asp-for="Confirmation" type="hidden">
+                <button>@T("Place order • Cash on delivery", "تأكيد الطلب • الدفع كاش عند الاستلام")</button>
+            }
+            else { <button>@T("Review order", "راجع الطلب")</button> }
+        </form>
+    }
+</section>

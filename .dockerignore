@@ -1,0 +1,8 @@
+**/bin
+**/obj
+.git
+.local-tools
+.env
+.env.preview
+edited
+tests

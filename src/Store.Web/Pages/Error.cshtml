@@ -1,0 +1,9 @@
+@page
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "المتجر غير متاح مؤقتاً" : "Store temporarily unavailable";
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    <a asp-page="/Index">@(ar ? "العودة إلى المتجر" : "Return to the store")</a>
+</section>

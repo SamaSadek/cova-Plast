@@ -1,0 +1,14 @@
+@page
+@model Store.Web.Areas.Admin.Pages.TeamModel
+@{ ViewData["Title"] = "Add admin"; }
+<section class="wrap narrow">
+    <h1>Add admin</h1>
+    <p>Add a staff account for this local preview.</p>
+    @if (Model.Created) { <p role="status">Staff account created.</p> }
+    <form method="post" class="fields">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="Email"></label><input asp-for="Email" autocomplete="off" maxlength="254" required>
+        <label asp-for="Password">Temporary password</label><input asp-for="Password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <button>Create staff account</button>
+    </form>
+</section>

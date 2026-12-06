@@ -1,0 +1,76 @@
+﻿@page
+@model Store.Web.Areas.Admin.Pages.OrdersModel
+@using Store.Web.Features.Orders
+@{
+    ViewData["Title"] = Model.Past ? "Past orders" : "Pending orders";
+    var view = Model.Past ? "past" : null;
+}
+<header class="page-heading">
+    <div><h1>@ViewData["Title"]</h1><p>@(Model.Past ? "Review deliveries, cancellations and cash collection." : "Confirm, pack and dispatch orders.")</p></div>
+</header>
+<form method="get" class="order-search" role="search">
+    @if (Model.Past) { <input type="hidden" name="view" value="past"> }
+    <label for="q">Order reference</label>
+    <div><input id="q" name="q" value="@Model.Search" maxlength="40" placeholder="CP-…"><button>Search</button></div>
+</form>
+@if (Model.Orders.Count == 0)
+{
+    <section class="panel empty"><h2>@(Model.Search is { Length: > 0 } ? "No matching orders" : "No orders here yet")</h2>
+        <p class="muted">@(Model.Past ? "Delivered and cancelled orders appear here." : "New orders appear here after checkout.")</p>
+        @if (Model.Search is { Length: > 0 }) { <a asp-page="/Orders" asp-route-view="@view">Clear search</a> }
+    </section>
+}
+<div class="order-list">
+@foreach (var order in Model.Orders.Take(25))
+{
+    <details class="order-card">
+        <summary>
+            <span><strong>@order.Number</strong><small>@order.CreatedAt.ToString("dd MMM yyyy")</small></span>
+            <span class="status @(order.Status == OrderStatus.Cancelled ? "cancelled" : "")">@(order.Status == OrderStatus.Placed ? "New" : order.Status.ToString())</span>
+            <span class="order-total"><strong>@((order.Total / 100m).ToString("N2")) EGP</strong><small>@(order.Payment == PaymentStatus.DueOnDelivery ? "Cash due" : order.Payment.ToString())</small></span>
+        </summary>
+        <div class="order-body">
+            <div class="order-details">
+                <section><h2>Delivery</h2><p>@order.Name<br>@order.Phone<br>@order.Email</p><p>@order.Address<br>@order.City @order.Area</p></section>
+                <section><h2>Items</h2><ul>@foreach (var line in order.Items) { <li>@line.Quantity × @line.Name <small>@line.Sku</small></li> }</ul></section>
+            </div>
+            @if (order.Status is not (OrderStatus.Delivered or OrderStatus.Cancelled))
+            {
+                <form class="order-actions" method="post" asp-page-handler="Transition" asp-route-view="@view">
+                    <input type="hidden" name="id" value="@order.Id">
+                    @switch (order.Status)
+                    {
+                        case OrderStatus.Placed: <button name="target" value="Confirmed">Confirm order</button> break;
+                        case OrderStatus.Confirmed: <button name="target" value="Packed">Mark packed</button> break;
+                        case OrderStatus.Packed: <button name="target" value="Shipped">Dispatch</button> break;
+                        case OrderStatus.Shipped: <button name="target" value="Delivered">Mark delivered</button> break;
+                    }
+                    @if (order.Status != OrderStatus.Shipped)
+                    {
+                        <button class="danger" name="target" value="Cancelled" onclick="return confirm('Cancel this order and release inventory?')">Cancel order</button>
+                    }
+                </form>
+            }
+            @if (order.Status == OrderStatus.Delivered && order.Payment == PaymentStatus.DueOnDelivery)
+            {
+                <form class="order-actions" method="post" asp-page-handler="Collect" onsubmit="return confirm('Record the full order total as collected?')">
+                    <input type="hidden" name="id" value="@order.Id">
+                    <label>Cash collection reference <input name="reference" maxlength="120" required></label>
+                    <button>Record cash collected</button>
+                </form>
+            }
+            @if (order.AccessHash is not null)
+            {
+                <form method="post" asp-page-handler="Revoke" asp-route-view="@view" onsubmit="return confirm('Revoke the customer’s order status access?')">
+                    <input type="hidden" name="id" value="@order.Id">
+                    <button class="quiet">Revoke guest access</button>
+                </form>
+            }
+        </div>
+    </details>
+}
+</div>
+<nav aria-label="Order pages" class="pagination">
+    @if (Model.CurrentPage > 1) { <a asp-route-view="@view" asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage - 1)">Previous</a> }
+    @if (Model.Orders.Count > 25) { <a asp-route-view="@view" asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage + 1)">Next</a> }
+</nav>

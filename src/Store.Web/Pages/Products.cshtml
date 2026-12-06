@@ -1,0 +1,7 @@
+@page "/products"
+@model IndexModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "منتجاتنا" : "Products";
+}
+<partial name="_Collection" model="Model" />

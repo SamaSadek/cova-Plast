@@ -1,0 +1,16 @@
+@page
+@model Store.Web.Areas.Admin.Pages.ProfileModel
+@{ ViewData["Title"] = "Edit profile"; }
+<header class="page-heading"><div><h1>Edit profile</h1><p>Manage the password for your staff account.</p></div></header>
+<section class="panel form-panel">
+    <h2>Account security</h2>
+    <p class="muted">@Model.Account</p>
+    @if (Model.Saved) { <p role="status">Password updated.</p> }
+    <form method="post" class="fields">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="CurrentPassword">Current password</label><input asp-for="CurrentPassword" type="password" autocomplete="current-password" required>
+        <label asp-for="NewPassword">New password</label><input asp-for="NewPassword" type="password" autocomplete="new-password" required>
+        <label asp-for="ConfirmPassword">Confirm new password</label><input asp-for="ConfirmPassword" type="password" autocomplete="new-password" required>
+        <button>Update password</button>
+    </form>
+</section>

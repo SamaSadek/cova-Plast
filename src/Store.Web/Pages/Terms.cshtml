@@ -1,0 +1,20 @@
+@page "/terms"
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    ViewData["Title"] = T("Terms and conditions", "الشروط والأحكام");
+}
+<article class="wrap narrow policy">
+    <h1>@ViewData["Title"]</h1>
+    <p>@T("Last updated 1 January 2026", "آخر تحديث: ١ يناير ٢٠٢٦")</p>
+    <h2>@T("1. Orders", "١. الطلبات")</h2>
+    <p>@T("Submitting an order is an offer to purchase. We confirm your order when we issue its invoice and contact you to arrange delivery. We may decline an order if an item is out of stock or we cannot verify delivery details.", "إرسال الطلب من الموقع ده بيعتبر عرض للشراء. والطلب بيتأكد أول ما نصدر الفاتورة ونتواصل معاك عشان نرتب التوصيل. ومن حقنا نرفض الطلب لو المنتج خلص أو بيانات التوصيل مش متأكدين منها.")</p>
+    <h2>@T("2. Pricing and payment", "٢. الأسعار والدفع")</h2>
+    <p>@T("Prices are in Egyptian pounds and include taxes. Payment is cash to the courier on delivery. We do not accept online payments. Prices may change until your invoice is issued.", "كل الأسعار بالجنيه المصري وشاملة الضرايب. المتجر ده مبيقبلش دفع أونلاين، والدفع بيتم كاش للمندوب عند الاستلام. الأسعار ممكن تتغير، بس مش بعد ما نصدر فاتورة طلبك.")</p>
+    <h2>@T("3. Delivery", "٣. التوصيل")</h2>
+    <p>@T("We deliver to all Egyptian governorates within two to five business days of order confirmation. The flat delivery fee appears at checkout and on your invoice. Your courier will call before arriving, so please provide a working phone number.", "بنوصل لكل محافظات مصر خلال ٢ لـ ٥ أيام عمل من تأكيد الطلب. وبنضيف رسوم شحن ثابتة عند إتمام الطلب وبتظهر في فاتورتك. والمندوب هيكلمك قبل ما يوصل، فتأكد إن رقمك شغال.")</p>
+    <h2>@T("4. Warranty", "٤. الضمان")</h2>
+    <p>@T("Each chair has a two-year warranty against manufacturing defects. The warranty excludes normal wear, damage from misuse, and discoloration caused by chemical cleaners.", "كل كرسي معاه ضمان سنتين ضد عيوب التصنيع. والضمان مبيغطيش الاستهلاك الطبيعي، ولا التلف من سوء الاستخدام، ولا تغير اللون بسبب منظفات كيماوية.")</p>
+    <h2>@T("5. Contact", "٥. التواصل")</h2>
+    <p>@T("For questions about these terms, use the details on", "لأي استفسار عن الشروط دي، كلمنا من البيانات اللي في صفحة") <a asp-page="/Contact">@T("Contact Us", "كلمنا")</a>.</p>
+</article>

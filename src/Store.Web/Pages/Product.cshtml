@@ -1,0 +1,40 @@
+@page "/products/{slug}"
+@model ProductModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    var product = Model.Product;
+    ViewData["Title"] = ar ? product.ArabicName : product.Name;
+}
+<section class="wrap details-grid">
+    <div>
+        <a asp-page="/Products">@T("Products", "منتجاتنا")</a>
+        <h1>@ViewData["Title"]</h1>
+        <p class="page-copy">@(ar ? product.ArabicDescription : product.Description)</p>
+        <p>@T("Delivery throughout Egypt. Cash on delivery.", "التوصيل لكل محافظات مصر. الدفع كاش عند الاستلام.")</p>
+        @foreach (var variant in product.Variants)
+        {
+            <p>@((variant.Price / 100m).ToString("N2")) @T("EGP", "ج.م.")</p>
+            @if (variant.Price == 0 && !PreviewOrders.AllowUnpriced) { <p>@T("Price coming soon", "السعر قريبًا")</p> }
+            else if (variant.OnHand > variant.Reserved)
+            {
+                <form method="post" asp-page="/Cart" asp-page-handler="Add" class="fields">
+                    <input type="hidden" name="variantId" value="@variant.Id">
+                    <label for="qty-@variant.Id">@T("Quantity", "الكمية")</label>
+                    <input id="qty-@variant.Id" type="number" name="quantity" min="1" max="@Math.Min(99, variant.OnHand - variant.Reserved)" value="1" required>
+                    <button>@T("Add to cart", "ضيف للسلة")</button>
+                </form>
+            }
+            else { <p>@T("Out of stock", "نفدت الكمية")</p> }
+        }
+    </div>
+    @if (product.Images.Count > 0)
+    {
+        <div class="angle-photo">
+            @foreach (var photo in product.Images.OrderBy(i => i.SortOrder))
+            {
+                <img src="@photo.Path" alt="@photo.Alt" loading="lazy">
+            }
+        </div>
+    }
+</section>

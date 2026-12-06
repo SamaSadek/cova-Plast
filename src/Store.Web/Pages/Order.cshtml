@@ -1,0 +1,32 @@
+@page "{number}"
+@model OrderModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    string Money(long value) => (value / 100m).ToString("N2") + " " + T("EGP", "ج.م.");
+    ViewData["Title"] = T("Order status", "حالة الطلب");
+    var status = Model.Order.Status switch
+    {
+        OrderStatus.Placed => T("Placed", "تم الطلب"),
+        OrderStatus.Confirmed => T("Confirmed", "اتأكد الطلب"),
+        OrderStatus.Packed => T("Packed", "الطلب اتجهّز"),
+        OrderStatus.Shipped => T("Shipped", "تم الشحن"),
+        OrderStatus.Delivered => T("Delivered", "تم التوصيل"),
+        _ => T("Cancelled", "ملغي")
+    };
+}
+<section class="wrap narrow">
+    <h1>@ViewData["Title"]</h1>
+    <p><bdi>@Model.Order.Number</bdi> · @status</p>
+    <ul class="rows">
+        @foreach (var line in Model.Order.Items)
+        {
+            <li>@line.Quantity × @(ar ? line.ArabicName : line.Name) · @Money(line.LineTotal)</li>
+        }
+    </ul>
+    <dl class="totals">
+        <dt>@T("Subtotal", "المجموع")</dt><dd>@Money(Model.Order.Subtotal)</dd>
+        <dt>@T("Delivery", "التوصيل")</dt><dd>@Money(Model.Order.Shipping)</dd>
+        <dt>@(Model.Order.Payment == PaymentStatus.DueOnDelivery ? T("Cash due on delivery", "المبلغ كاش عند الاستلام") : T("Order total", "إجمالي الطلب"))</dt><dd>@Money(Model.Order.Total)</dd>
+    </dl>
+</section>

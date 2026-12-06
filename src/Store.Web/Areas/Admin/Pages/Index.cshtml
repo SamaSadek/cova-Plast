@@ -1,0 +1,39 @@
+@page
+@model Store.Web.Areas.Admin.Pages.IndexModel
+@{
+    ViewData["Title"] = "Statistics";
+    string Money(long amount) => (amount / 100m).ToString("N2") + " EGP";
+    int Share(int count) => Model.TotalOrders == 0 ? 0 : (int)Math.Round(100m * count / Model.TotalOrders);
+}
+<header class="page-heading">
+    <div><h1>Store overview</h1><p>Order activity and cash on delivery across all time.</p></div>
+    <a class="action" asp-page="/Orders">View pending orders</a>
+</header>
+<div class="metric-grid">
+    <a class="metric" asp-page="/Orders"><span>Pending orders</span><strong>@Model.Pending</strong></a>
+    <a class="metric" asp-page="/Orders" asp-route-view="past"><span>Delivered orders</span><strong>@Model.Delivered</strong></a>
+    <article class="metric"><span>Cash due</span><strong>@Money(Model.CashDue)</strong></article>
+    <article class="metric"><span>Cash collected</span><strong>@Money(Model.CashCollected)</strong></article>
+</div>
+<div class="overview-grid">
+    <section class="panel">
+        <h2>Order breakdown</h2>
+        @if (Model.TotalOrders == 0)
+        {
+            <p class="muted">Order activity will appear here after the first checkout.</p>
+        }
+        else
+        {
+            <dl class="breakdown">
+                <div><dt>Pending</dt><dd><meter min="0" max="100" value="@Share(Model.Pending)" aria-label="Pending share"></meter><strong>@Model.Pending</strong></dd></div>
+                <div><dt>Delivered</dt><dd><meter min="0" max="100" value="@Share(Model.Delivered)" aria-label="Delivered share"></meter><strong>@Model.Delivered</strong></dd></div>
+                <div><dt>Cancelled</dt><dd><meter min="0" max="100" value="@Share(Model.Cancelled)" aria-label="Cancelled share"></meter><strong>@Model.Cancelled</strong></dd></div>
+            </dl>
+        }
+    </section>
+    <section class="panel catalog-panel">
+        <h2>Catalog</h2>
+        <p><strong>@Model.Unpriced</strong> published variants awaiting a price</p>
+        <a class="action secondary" asp-page="/Catalog">Edit products</a>
+    </section>
+</div>

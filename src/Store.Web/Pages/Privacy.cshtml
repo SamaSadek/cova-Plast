@@ -1,0 +1,21 @@
+@page "/privacy"
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string en, string arabic) => ar ? arabic : en;
+    ViewData["Title"] = T("Privacy policy", "سياسة الخصوصية");
+}
+<article class="wrap narrow policy">
+    <h1>@ViewData["Title"]</h1>
+    <p>@T("Last updated 1 January 2026", "آخر تحديث: ١ يناير ٢٠٢٦")</p>
+    <h2>@T("1. What we collect", "١. بنجمع إيه")</h2>
+    <p>@T("We collect your name, mobile number and delivery address to fulfill your order. We store your email if you provide it at checkout, and your message and email if you contact us. We do not collect card details because the store has no online payments.", "عشان نوصّل طلبك بنجمع اسمك ورقم موبايلك وعنوان التوصيل. وبنحتفظ بإيميلك لو كتبته عند الطلب، وبرسالتك وإيميلك لو كلمتنا. ومبنجمعش بيانات كروت الدفع، لأن مفيش دفع أونلاين في المتجر ده.")</p>
+    <h2>@T("2. How we use it", "٢. بنستخدمها إزاي")</h2>
+    <p>@T("We use your information to prepare, deliver and support your order and answer your questions. We do not sell your data or use it for advertising.", "بياناتك بتتستخدم عشان نجهّز طلبك ونوصّله وندعمه، وعشان نرد على استفساراتك. مبنبيعش بياناتك ومبنستخدمهاش في إعلانات.")</p>
+    <h2>@T("3. Who we share it with", "٣. بنشاركها مع مين")</h2>
+    <p>@T("We share your name, phone number and address with your courier for delivery only.", "بنشارك اسمك ورقمك وعنوانك مع مندوب الشحن اللي هيوصلك، ولغرض التوصيل ده بس.")</p>
+    <h2>@T("4. Cart storage", "٤. تخزين سلة التسوق")</h2>
+    <p>@T("We store your cart on the store server and use a secure browser cookie to find it after a reload. Clearing your browser data disconnects your browser from that cart.", "بنحفظ السلة على سيرفر المتجر، والمتصفح بيحتفظ بملف تعريف ارتباط آمن عشان نفتح نفس السلة بعد التحديث. لو مسحت بيانات المتصفح، المتصفح مش هيقدر يرجع لنفس السلة.")</p>
+    <h2>@T("5. Your rights", "٥. حقوقك")</h2>
+    <p>@T("You can ask what information we hold about you, or ask us to correct or delete it. Contact us and we will act on your request within 30 days.", "تقدر تسألنا عن البيانات اللي عندنا عنك، أو تطلب تصحيحها أو مسحها. كلمنا وهننفذ خلال ٣٠ يوم.")</p>
+    <p><a asp-page="/Contact">@T("Contact Us", "كلمنا")</a></p>
+</article>

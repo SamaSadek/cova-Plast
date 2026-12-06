@@ -1,0 +1,25 @@
+@page
+@model Store.Web.Areas.Admin.Pages.ContentModel
+@{ ViewData["Title"] = "Pages and contact"; }
+<section class="wrap narrow">
+    <h1>Pages and contact</h1>
+    @if (Model.Outcome is { } outcome) { <p role="status">@outcome</p> }
+    <form class="fields" method="post">
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="Input.AboutEnglish">About Us in English</label><textarea asp-for="Input.AboutEnglish" rows="4"></textarea>
+        <label asp-for="Input.AboutArabic">About Us in Arabic</label><textarea asp-for="Input.AboutArabic" rows="4" dir="rtl"></textarea>
+        <label asp-for="Input.PublicEmail">Public business email</label><input asp-for="Input.PublicEmail" type="email">
+        <label asp-for="Input.ContactsEnglish">Contact details in English</label><textarea asp-for="Input.ContactsEnglish"></textarea>
+        <label asp-for="Input.ContactsArabic">Contact details in Arabic</label><textarea asp-for="Input.ContactsArabic" dir="rtl"></textarea>
+        <label asp-for="Input.EmailPlaceholderEnglish">Email placeholder in English</label><input asp-for="Input.EmailPlaceholderEnglish">
+        <label asp-for="Input.EmailPlaceholderArabic">Email placeholder in Arabic</label><input asp-for="Input.EmailPlaceholderArabic" dir="rtl">
+        <label asp-for="Input.ContactsPlaceholderEnglish">Contact details placeholder in English</label><input asp-for="Input.ContactsPlaceholderEnglish">
+        <label asp-for="Input.ContactsPlaceholderArabic">Contact details placeholder in Arabic</label><input asp-for="Input.ContactsPlaceholderArabic" dir="rtl">
+        <div><button name="action" value="draft">Save draft</button> <button name="action" value="publish">Publish pages</button></div>
+    </form>
+    <details>
+        <summary>Preview saved About Us copy</summary>
+        <p class="page-copy">@Model.Input.AboutEnglish</p>
+        <p class="page-copy" lang="ar-EG" dir="rtl">@Model.Input.AboutArabic</p>
+    </details>
+</section>

@@ -1,0 +1,6 @@
+services:
+  web:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Store__AllowUnpricedPreviewOrders: "true"
+      Notifications__SmtpHost: ""
