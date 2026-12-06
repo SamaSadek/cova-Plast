@@ -57,27 +57,27 @@ const story = document.querySelector(".lyne-story");
 
 if (story) {
     const stage = story.querySelector(".story-stage");
+    const pair = story.querySelector(".story-chair-pair");
     const teal = story.querySelector(".story-teal");
     const red = story.querySelector(".story-red");
     const compact = window.matchMedia("(max-width: 720px)");
     const clamp = value => Math.min(1, Math.max(0, value));
-    const ease = value => value * value * (3 - 2 * value);
     let scheduled = false;
+    let previousProgress = -1;
 
     function paintStory() {
         scheduled = false;
         if (reducedMotion.matches) return;
-        const bounds = story.getBoundingClientRect();
-        const progress = clamp(-bounds.top / Math.max(1, bounds.height - stage.clientHeight));
-        const move = ease(clamp(progress / 0.85));
-        const swap = ease(clamp((progress - 0.27) / 0.45));
+        const distance = story.offsetHeight - stage.offsetHeight;
+        const progress = clamp(-story.getBoundingClientRect().top / Math.max(1, distance));
+        if (progress === previousProgress) return;
+        previousProgress = progress;
+        const mix = clamp((progress - 0.16) / 0.68);
+        const swap = mix * mix * (3 - 2 * mix);
         const direction = document.documentElement.dir === "rtl" ? -1 : 1;
-        const x = compact.matches ? 3 - 6 * move : direction * (25 - 54 * move);
-        const y = compact.matches ? 2 + 9 * move : 7 + 4 * move;
-        const rotation = direction * (12 - 25 * move);
-        const scale = 0.9 + 0.27 * move;
-        teal.style.transform = `translate(${x}%, ${y}%) rotate(${rotation}deg) scale(${scale})`;
-        red.style.transform = `translate(${x}%, ${y}%) rotate(${rotation + 19 * (1 - swap)}deg) scale(${scale})`;
+        const x = direction * (compact.matches ? -3 * progress : -12 * progress);
+        const rotation = direction * (compact.matches ? -2 * progress : -5 * progress);
+        pair.style.transform = `translateX(${x}%) rotate(${rotation}deg)`;
         teal.style.opacity = String(1 - swap);
         red.style.opacity = String(swap);
     }
@@ -91,14 +91,19 @@ if (story) {
     function setMotion() {
         story.classList.toggle("has-motion", !reducedMotion.matches);
         if (reducedMotion.matches) {
-            for (const element of [teal, red]) element.removeAttribute("style");
+            for (const element of [pair, teal, red]) element.removeAttribute("style");
         } else {
-            scheduleStory();
+            refreshStory();
         }
     }
 
+    function refreshStory() {
+        previousProgress = -1;
+        scheduleStory();
+    }
+
     addEventListener("scroll", scheduleStory, { passive: true });
-    addEventListener("resize", scheduleStory);
+    addEventListener("resize", refreshStory);
     reducedMotion.addEventListener("change", setMotion);
     setMotion();
 }

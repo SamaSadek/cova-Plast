@@ -495,7 +495,7 @@ footer{
 .lyne-hero .hero-photo img {
     height: min(70svh, 43rem);
     object-fit: contain;
-    animation: lyne-chair-in 1s cubic-bezier(.2,.7,.2,1) backwards;
+    animation: lyne-chair-in 420ms ease-out backwards;
 }
 
 @keyframes lyne-intro {
@@ -572,7 +572,7 @@ footer{
 }
 
 @keyframes lyne-chair-in {
-    from { transform: translate(7%, 9%) scale(.9) rotate(-8deg); }
+    from { transform: translateY(2%) scale(.985); }
 }
 
 .lyne-story {
@@ -605,10 +605,15 @@ footer{
     box-shadow: 0 0 0 clamp(1.5rem, 4vw, 4rem) #d6e2d315;
 }
 
-.story-chair {
+.story-chair-pair {
     grid-area: 1 / 2;
     width: 100%;
     height: min(55svh, 37rem);
+}
+
+.story-chair {
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     filter: drop-shadow(0 1.5rem 1rem #0005);
 }
@@ -628,7 +633,7 @@ footer{
     margin-block-end: .28em;
 }
 
-.lyne-story.has-motion { min-height: 225svh; }
+.lyne-story.has-motion { min-height: 155svh; }
 
 .has-motion .story-stage {
     position: sticky;
@@ -637,14 +642,21 @@ footer{
     min-height: 0;
 }
 
+.has-motion .story-chair-pair {
+    position: absolute;
+    inset-block-start: 14%;
+    inset-inline-end: 10%;
+    width: min(55vw, 49rem);
+    height: 68%;
+    will-change: transform;
+}
+
 .has-motion .story-chair {
     display: block;
     position: absolute;
-    inset-block-start: 10%;
-    inset-inline-end: 18%;
-    width: min(58vw, 51rem);
-    height: 72%;
-    will-change: transform, opacity;
+    inset: 0;
+    filter: none;
+    will-change: opacity;
 }
 
 .has-motion .story-red { opacity: 0; }
@@ -821,9 +833,9 @@ footer{
     .lyne-hero .hero-photo::before { inset: 6% 8%; }
     .story-stage { display: flex; flex-direction: column; justify-content: center; }
     .story-copy { order: -1; }
-    .story-chair { height: min(40svh, 25rem); }
+    .story-chair-pair { height: min(40svh, 25rem); }
     .has-motion .story-stage { justify-content: start; }
-    .has-motion .story-chair { inset: 25% 10% auto; width: 80%; height: 54%; }
+    .has-motion .story-chair-pair { inset: 30% 10% auto; width: 80%; height: 55%; }
     .studio-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
 
