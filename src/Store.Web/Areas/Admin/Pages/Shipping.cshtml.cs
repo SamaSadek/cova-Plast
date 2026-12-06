@@ -1,4 +1,3 @@
-﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,16 +10,18 @@ namespace Store.Web.Areas.Admin.Pages;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ShippingModel(StaffShipping shipping) : PageModel
 {
-    [BindProperty, Range(0, 1000000000)] public long Fee { get; set; }
+    [BindProperty] public string Fee { get; set; } = "";
     [TempData] public bool Saved { get; set; }
 
-    public async Task OnGetAsync(CancellationToken ct) => Fee = await shipping.ReadAsync(ct);
+    public async Task OnGetAsync(CancellationToken ct) => Fee = EgpAmount.Format(await shipping.ReadAsync(ct));
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
+        if (!EgpAmount.TryParse(Fee, out var minorUnits))
+            ModelState.AddModelError(nameof(Fee), EgpAmount.ValidationMessage);
         if (!ModelState.IsValid)
             return Page();
-        await shipping.SaveAsync(Fee, User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
+        await shipping.SaveAsync(minorUnits, User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
         Saved = true;
         return RedirectToPage();
     }

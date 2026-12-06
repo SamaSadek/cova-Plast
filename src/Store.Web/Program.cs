@@ -30,6 +30,8 @@ builder.Services.AddRazorPages(options => options.Conventions.AuthorizeAreaFolde
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<ContentService>();
 builder.Services.AddScoped<StaffCatalog>();
+builder.Services.AddSingleton<ProductPhotos>();
+builder.Services.AddSingleton<StoreSearch>();
 builder.Services.AddScoped<CartService>();
 builder.Services.AddSingleton(new PreviewOrders(builder.Environment.IsDevelopment()
     && builder.Configuration.GetValue<bool>("Store:AllowUnpricedPreviewOrders")));
@@ -55,16 +57,17 @@ if (builder.Configuration.GetValue<bool>("Store:CashOnDelivery"))
 }
 
 var app = builder.Build();
-if (args.Contains("--migrate") || args.Contains("--provision-staff") || args.Contains("--seed-preview"))
+if (args.Contains("--migrate") || args.Contains("--provision-staff") || args.Contains("--seed-preview") || args.Contains("--seed-catalog"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     if (args.Contains("--migrate"))
         await scope.ServiceProvider.GetRequiredService<StoreDb>().Database.MigrateAsync();
-    else if (args.Contains("--seed-preview"))
+    else if (args.Contains("--seed-preview") || args.Contains("--seed-catalog"))
     {
-        if (!app.Environment.IsDevelopment())
+        var preview = args.Contains("--seed-preview");
+        if (preview && !app.Environment.IsDevelopment())
             throw new InvalidOperationException("Preview seeding requires Development.");
-        await PreviewCatalog.SeedAsync(scope.ServiceProvider.GetRequiredService<StoreDb>());
+        await LyneCatalogSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<StoreDb>(), preview);
     }
     else
         await StaffProvisioning.RunAsync(scope.ServiceProvider, app.Configuration);
@@ -83,10 +86,43 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     DefaultRequestCulture = new RequestCulture(languages[0]),
     SupportedCultures = languages,
     SupportedUICultures = languages,
-    RequestCultureProviders = [new CookieRequestCultureProvider()]
+    RequestCultureProviders = [new QueryStringRequestCultureProvider { QueryStringKey = "lang", UIQueryStringKey = "lang" },
+        new CookieRequestCultureProvider()]
+});
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/cart", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/checkout", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/order", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/stafflogin", StringComparison.OrdinalIgnoreCase))
+        context.Response.Headers["X-Robots-Tag"] = "noindex";
+    await next(context);
 });
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
+app.MapGet("/robots.txt", (StoreSearch search) => Results.Text(
+    $"User-agent: *\nDisallow:\nSitemap: {search.Absolute("/sitemap.xml")}\n", "text/plain"));
+app.MapGet("/sitemap.xml", async (StoreSearch search, StoreDb db, CancellationToken ct) =>
+    Results.Text(await search.SitemapAsync(db, ct), "application/xml"));
+app.MapGet("/product-photos/{id:guid}.webp", async (Guid id, ProductPhotos photos, StoreDb db,
+    HttpContext context, CancellationToken ct) =>
+{
+    var path = photos.FilePath(id);
+    if (!File.Exists(path))
+        return Results.NotFound();
+    var url = $"{ProductPhotos.UrlPrefix}{id:N}.webp";
+    var published = await db.Set<ProductImage>().Where(image => image.Path == url)
+        .Join(db.Products, image => image.ProductId, product => product.Id, (_, product) => (bool?)product.Published)
+        .FirstOrDefaultAsync(ct);
+    var staff = context.User.IsInRole("Staff") || context.User.IsInRole("Owner");
+    if (published is null || (!published.Value && !staff))
+        return Results.NotFound();
+    context.Response.Headers.CacheControl = published.Value ? "public, max-age=86400" : "private, no-store";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return Results.File(path, "image/webp");
+});
 app.MapRazorPages();
 app.Run();

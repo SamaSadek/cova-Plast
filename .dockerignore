@@ -1,5 +1,6 @@
 **/bin
 **/obj
+**/product-photos
 .git
 .local-tools
 .env

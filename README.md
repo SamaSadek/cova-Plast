@@ -30,8 +30,8 @@ For the Windows preview, open Docker Desktop and run `powershell -NoProfile -Fil
 | Staff username | Use the same full email entered on **Add admin**, for example `staff@example.invalid`. The preview owner uses the email supplied during setup. |
 | New staff password | 8–128 characters for the dashboard forms. Include uppercase and lowercase letters, a digit, and a symbol. Use a separate password per person. |
 | Product slug and SKU | Slug: 1–64 lowercase ASCII letters or digits separated by single hyphens, for example `lyne-chair-teal`. SKU: 1–64 uppercase ASCII letters, digits or hyphens, for example `LYNE-CHAIR-TEAL`. Each must be unique. They are set at creation. |
-| Product text and photo | Enter English and Arabic names up to 120 characters each and descriptions up to 1,000 each. A photo is optional. Enter the filename of an existing site asset, for example `lyne-teal-front.webp`. This field does not upload a file. |
-| Price and nationwide fee | Enter whole piastres. `25000` means EGP 250.00 and `10000` means EGP 100.00. A new product begins at `0`. |
+| Product text and photo | Enter English and Arabic names up to 120 characters each and descriptions up to 1,000 each. A photo is optional. Upload a JPEG, PNG, or WebP up to 10 MB and 16 megapixels. Select Replace product photo to update the cover later. |
+| Price and nationwide fee | Enter EGP with up to two decimal places, for example `250.50` or `100`. A new product begins at `0`. |
 | Stock | Opening stock is a non-negative whole number. Stock adjustment is a change, so `5` adds five and `-2` removes two. Available stock equals on-hand stock minus allocated stock. |
 | Checkout | Quantity is 1–99 per item, subject to available stock. Name, Egyptian governorate, and city or village are required and limited to 120 characters each. Street/building details need 8–400 characters. Phone needs at least eight ASCII digits and is limited to 25 characters including separators. An optional email can be up to 254 characters. |
 | Cash reconciliation | Enter a reference of up to 120 characters after delivery, such as an internal courier settlement reference. The store records the full order total as collected. |
@@ -44,9 +44,13 @@ The current Contact page displays published contact details and opens the shoppe
 
 ### Local checkout preview
 
-Use a disposable database with `ASPNETCORE_ENVIRONMENT=Development`. After applying migrations, run `dotnet run --project src/Store.Web -- --seed-preview` to add the two photographed Lyne chairs at 0 EGP. The command preserves existing products. To exercise zero-price checkout, enable both `Store:CashOnDelivery` and `Store:AllowUnpricedPreviewOrders` and supply `Store:OrderTokenKey`. The delivery fee still applies. Keep notification settings empty in this preview. The owner can create additional local staff accounts under **Team**.
+Use a disposable database with `ASPNETCORE_ENVIRONMENT=Development`. The preview script imports the photographed Lyne chair, table and set choices at 0 EGP with no assumed opening stock. Older preview chair entries are moved into the chair listing with their existing inventory and prices. To exercise zero-price checkout, enter test stock for the intended SKU, enable both `Store:CashOnDelivery` and `Store:AllowUnpricedPreviewOrders`, and supply `Store:OrderTokenKey`. The delivery fee still applies. Keep notification settings empty in this preview.
 
-Enter prices in piastres. EGP 6,500.00 is `650000`. Catalog prices include tax. Confirm whether the set has dedicated stock or shares chair and table stock before publishing it. Inventory currently tracks each SKU independently.
+For a new production catalog, apply migrations and run `docker compose run --rm web --seed-catalog` once. Importing again preserves saved prices, stock and publication status. Enter the approved price and available quantity per SKU in **Edit products**. Set stock represents separately fulfillable complete sets. Leave set stock at zero if the pieces draw from the same stock as individual chairs and tables.
+
+Enter prices in EGP. For EGP 6,500.00, enter `6500.00`. Catalog prices include tax. Confirm whether the set has dedicated stock or shares chair and table stock before publishing it. Inventory currently tracks each SKU independently.
+
+Uploaded covers are stored as WebP. Back up the Docker `store-photos` volume alongside PostgreSQL. For deployments outside Compose, set `Store__ProductPhotoDirectory` to a writable, persistent directory.
 
 ## Docker deployment
 
@@ -60,6 +64,8 @@ docker compose up -d web
 ```
 
 Back up PostgreSQL and the Data Protection key volume. Point the registered domain at the deployment after the hosting target is chosen. Configure the reverse proxy to serve `https://cova-plast.com` over TLS and forward to the loopback-bound web process. Storefront and staff cookies require HTTPS. Production staff onboarding requires the managed identity integration.
+
+Canonical URLs and the sitemap use `https://cova-plast.com` by default. Override it with `STORE_PUBLIC_ORIGIN` in Compose or `Store__PublicOrigin` for direct deployments. After the storefront is reachable over HTTPS, verify the domain in Google Search Console, submit `/sitemap.xml`, and inspect a product URL in each language.
 
 Order and shipment emails queue in PostgreSQL. To enable delivery, supply a STARTTLS SMTP host, port and sender through `STORE_SMTP_HOST`, `STORE_SMTP_PORT`, and `STORE_SMTP_FROM`. Configure `STORE_SMTP_USERNAME` and `STORE_SMTP_PASSWORD` if required. SMTP delivery is at least once. An interrupted acknowledgement can cause a duplicate email.
 

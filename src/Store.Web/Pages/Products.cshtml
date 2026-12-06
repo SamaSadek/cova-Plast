@@ -3,5 +3,9 @@
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     ViewData["Title"] = ar ? "منتجاتنا" : "Products";
+    ViewData["Description"] = ar
+        ? "تسوّق كراسي لاين والترابيزات والأطقم من كوفا بلاست. قارن الألوان وخيارات القواعد، مع التوصيل لجميع محافظات مصر."
+        : "Shop Lyne chairs, tables, and sets by Cova Plast. Compare colors and chair base options, with delivery throughout Egypt.";
+    ViewData["PrioritizeCollectionPhoto"] = true;
 }
 <partial name="_Collection" model="Model" />

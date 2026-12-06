@@ -10,6 +10,7 @@ public sealed class CartModel(CartService carts) : PageModel
     [TempData] public bool Unavailable { get; set; }
     public async Task OnGetAsync(CancellationToken ct)
     {
+        RememberLinkedLanguage();
         if (carts.Owner(HttpContext) is { } id)
             Cart = await carts.ReadAsync(id, ct);
     }
@@ -25,7 +26,14 @@ public sealed class CartModel(CartService carts) : PageModel
 
     public async Task<IActionResult> OnPostAddAsync(int variantId, CancellationToken ct, int quantity = 1)
     {
+        RememberLinkedLanguage();
         Unavailable = !ModelState.IsValid || quantity <= 0 || !await carts.UpdateAsync(HttpContext, variantId, quantity, ct, add: true);
         return RedirectToPage();
+    }
+
+    private void RememberLinkedLanguage()
+    {
+        if (Request.Query["lang"].ToString() is ("ar-EG" or "en-EG") and var language)
+            LanguageModel.Remember(Response, language);
     }
 }

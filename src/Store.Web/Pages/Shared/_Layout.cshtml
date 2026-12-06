@@ -1,8 +1,17 @@
 @using Microsoft.AspNetCore.Localization
+@using Store.Web.Features.Catalog
+@inject StoreSearch Search
 @{
     var culture = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture ?? CultureInfo.CurrentUICulture;
     var ar = culture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
+    var language = T("en-EG", "ar-EG");
+    var request = Context.Request;
+    var path = request.Path.Value?.ToLowerInvariant() ?? "/";
+    if (path == "/index") path = "/";
+    var publicPage = StoreSearch.IsPublic(path);
+    var catalogPage = path == "/products" && int.TryParse(request.Query["p"], out var number)
+        ? Math.Clamp(number, 1, 10000) : 1;
 }
 <!doctype html>
 <html lang="@T("en", "ar")" dir="@T("ltr", "rtl")">
@@ -10,19 +19,42 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] · Cova Plast</title>
+    @if (ViewData["Description"] is string description && !string.IsNullOrWhiteSpace(description))
+    {
+        <meta name="description" content="@description">
+    }
+    @if (publicPage)
+    {
+        <link rel="canonical" href="@Search.Page(path, language, catalogPage)">
+        <link rel="alternate" hreflang="en-EG" href="@Search.Page(path, "en-EG", catalogPage)">
+        <link rel="alternate" hreflang="ar-EG" href="@Search.Page(path, "ar-EG", catalogPage)">
+        <link rel="alternate" hreflang="x-default" href="@Search.Page(path, "en-EG", catalogPage)">
+        @if (request.Query.ContainsKey("q"))
+        {
+            <meta name="robots" content="noindex, follow">
+        }
+        <meta property="og:title" content="@ViewData["Title"] · Cova Plast">
+        <meta property="og:url" content="@Search.Page(path, language, catalogPage)">
+        <meta property="og:description" content="@ViewData["Description"]">
+        <meta property="og:image" content="@Search.Absolute(ViewData["ShareImage"] as string ?? "/images/cova.webp")">
+        @if (ViewData["StructuredData"] is string json && json.Length > 0)
+        {
+            <script type="application/ld+json">@Html.Raw(json)</script>
+        }
+    }
     <link rel="stylesheet" href="~/store.css" asp-append-version="true">
     <script src="~/store.js" asp-append-version="true" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">@T("Skip to content", "انتقل إلى المحتوى")</a>
 <header class="site-header">
-    <a asp-area="" asp-page="/Index"><img class="brand-logo" src="~/images/cova.png" alt="Cova Plast"></a>
+    <a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a>
     <nav aria-label="@T("Main navigation", "التنقل الرئيسي")">
-        <a asp-area="" asp-page="/Index">@T("Home", "الرئيسية")</a>
-        <a asp-area="" asp-page="/Products">@T("Products", "منتجاتنا")</a>
-        <a asp-area="" asp-page="/About">@T("About Us", "عن كوفا")</a>
-        <a asp-area="" asp-page="/Contact">@T("Contact Us", "كلمنا")</a>
-        <a asp-area="" asp-page="/Cart">@T("Cart", "السلة")</a>
+        <a asp-area="" asp-page="/Index" asp-route-lang="@language">@T("Home", "الرئيسية")</a>
+        <a asp-area="" asp-page="/Products" asp-route-lang="@language">@T("Products", "منتجاتنا")</a>
+        <a asp-area="" asp-page="/About" asp-route-lang="@language">@T("About Us", "عن كوفا")</a>
+        <a asp-area="" asp-page="/Contact" asp-route-lang="@language">@T("Contact Us", "كلمنا")</a>
+        <a asp-area="" asp-page="/Cart" asp-route-lang="@language">@T("Cart", "السلة")</a>
         @if (ViewData["CheckoutLanguageForm"] is true)
         {
             <button type="submit" form="checkout-form" formnovalidate class="language language-toggle" role="switch" aria-checked="@(ar ? "true" : "false")" aria-label="@T("Arabic language", "اللغة العربية")" name="language" value="@T("ar-EG", "en-EG")" dir="ltr"><span lang="en" class="@(ar ? "" : "selected")">EN</span><span lang="ar" class="@(ar ? "selected" : "")">عربي</span></button>
@@ -38,18 +70,18 @@
 </header>
 <main id="main">@RenderBody()</main>
 <footer class="site-footer">
-    <div><a asp-area="" asp-page="/Index"><img class="brand-logo" src="~/images/cova.png" alt="Cova Plast"></a><span>@T("Egypt · EGP", "مصر · جنيه مصري")</span></div>
+    <div><a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a><span>@T("Egypt · EGP", "مصر · جنيه مصري")</span></div>
     <nav aria-label="@T("Browse", "تصفح")">
         <strong>@T("Browse", "تصفح")</strong>
-        <a asp-area="" asp-page="/Index">@T("Home", "الرئيسية")</a>
-        <a asp-area="" asp-page="/Products">@T("Products", "المتجر")</a>
-        <a asp-area="" asp-page="/About">@T("About Us", "إحنا مين")</a>
-        <a asp-area="" asp-page="/Contact">@T("Contact Us", "كلمنا")</a>
+        <a asp-area="" asp-page="/Index" asp-route-lang="@language">@T("Home", "الرئيسية")</a>
+        <a asp-area="" asp-page="/Products" asp-route-lang="@language">@T("Products", "المتجر")</a>
+        <a asp-area="" asp-page="/About" asp-route-lang="@language">@T("About Us", "إحنا مين")</a>
+        <a asp-area="" asp-page="/Contact" asp-route-lang="@language">@T("Contact Us", "كلمنا")</a>
     </nav>
     <nav aria-label="@T("Legal", "قانوني")">
         <strong>@T("Legal", "قانوني")</strong>
-        <a asp-area="" asp-page="/Terms">@T("Terms and conditions", "الشروط والأحكام")</a>
-        <a asp-area="" asp-page="/Privacy">@T("Privacy policy", "سياسة الخصوصية")</a>
+        <a asp-area="" asp-page="/Terms" asp-route-lang="@language">@T("Terms and conditions", "الشروط والأحكام")</a>
+        <a asp-area="" asp-page="/Privacy" asp-route-lang="@language">@T("Privacy policy", "سياسة الخصوصية")</a>
     </nav>
 </footer>
 </body>

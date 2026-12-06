@@ -1,21 +1,48 @@
 @page "/privacy"
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    string T(string en, string arabic) => ar ? arabic : en;
-    ViewData["Title"] = T("Privacy policy", "سياسة الخصوصية");
+    ViewData["Title"] = ar ? "سياسة الخصوصية" : "Privacy policy";
+    ViewData["Description"] = ar ? "تعرّف على البيانات التي تجمعها كوفا بلاست وكيفية استخدامها وحقوقك."
+        : "Learn what information Cova Plast collects, how it is used, and how to exercise your privacy rights.";
 }
 <article class="wrap narrow policy">
     <h1>@ViewData["Title"]</h1>
-    <p>@T("Last updated 1 January 2026", "آخر تحديث: ١ يناير ٢٠٢٦")</p>
-    <h2>@T("1. What we collect", "١. بنجمع إيه")</h2>
-    <p>@T("We collect your name, mobile number and delivery address to fulfill your order. We store your email if you provide it at checkout, and your message and email if you contact us. We do not collect card details because the store has no online payments.", "عشان نوصّل طلبك بنجمع اسمك ورقم موبايلك وعنوان التوصيل. وبنحتفظ بإيميلك لو كتبته عند الطلب، وبرسالتك وإيميلك لو كلمتنا. ومبنجمعش بيانات كروت الدفع، لأن مفيش دفع أونلاين في المتجر ده.")</p>
-    <h2>@T("2. How we use it", "٢. بنستخدمها إزاي")</h2>
-    <p>@T("We use your information to prepare, deliver and support your order and answer your questions. We do not sell your data or use it for advertising.", "بياناتك بتتستخدم عشان نجهّز طلبك ونوصّله وندعمه، وعشان نرد على استفساراتك. مبنبيعش بياناتك ومبنستخدمهاش في إعلانات.")</p>
-    <h2>@T("3. Who we share it with", "٣. بنشاركها مع مين")</h2>
-    <p>@T("We share your name, phone number and address with your courier for delivery only.", "بنشارك اسمك ورقمك وعنوانك مع مندوب الشحن اللي هيوصلك، ولغرض التوصيل ده بس.")</p>
-    <h2>@T("4. Cart storage", "٤. تخزين سلة التسوق")</h2>
-    <p>@T("We store your cart on the store server and use a secure browser cookie to find it after a reload. Clearing your browser data disconnects your browser from that cart.", "بنحفظ السلة على سيرفر المتجر، والمتصفح بيحتفظ بملف تعريف ارتباط آمن عشان نفتح نفس السلة بعد التحديث. لو مسحت بيانات المتصفح، المتصفح مش هيقدر يرجع لنفس السلة.")</p>
-    <h2>@T("5. Your rights", "٥. حقوقك")</h2>
-    <p>@T("You can ask what information we hold about you, or ask us to correct or delete it. Contact us and we will act on your request within 30 days.", "تقدر تسألنا عن البيانات اللي عندنا عنك، أو تطلب تصحيحها أو مسحها. كلمنا وهننفذ خلال ٣٠ يوم.")</p>
-    <p><a asp-page="/Contact">@T("Contact Us", "كلمنا")</a></p>
+    @if (ar)
+    {
+        <p>في كوفا بلاست، نقدر ثقتك بنا ونحرص على حماية خصوصيتك. توضح هذه السياسة البيانات التي نجمعها وكيفية استخدامها عند التسوق عبر موقعنا الإلكتروني.</p>
+
+        <h2>١. البيانات التي نجمعها</h2>
+        <p>عند إتمام طلبك، نطلب منك بعض البيانات الأساسية، مثل الاسم ورقم الهاتف وعنوان التوصيل. ويمكنك إضافة بريدك الإلكتروني بشكل اختياري.</p>
+        <p>عند التواصل معنا، نحتفظ ببريدك الإلكتروني ورسالتك لمتابعة استفسارك والرد عليه.</p>
+        <p>جميع عمليات الدفع تتم نقدًا عند الاستلام، لذلك لا نطلب أي بيانات بنكية.</p>
+
+        <h2>٢. استخدام بياناتك</h2>
+        <p>نستخدم بياناتك لتجهيز طلباتك وتوصيلها، والتواصل معك بشأنها، والرد على استفساراتك وتقديم خدمات ما بعد البيع.</p>
+        <p>لا نبيع بياناتك الشخصية أو نستخدمها لأغراض إعلانية.</p>
+
+        <h2>٣. مشاركة بياناتك</h2>
+        <p>نشارك اسمك ورقم هاتفك وعنوانك مع فريق التوصيل بالقدر اللازم لتسليم طلبك فقط.</p>
+
+        <h2>٤. حفظ سلة التسوق</h2>
+        <p>نحفظ المنتجات التي تضيفها إلى سلة التسوق لتتمكن من متابعة تسوقك عند العودة إلى الموقع باستخدام المتصفح نفسه.</p>
+
+        <h2>٥. التحكم في بياناتك</h2>
+        <p>يمكنك في أي وقت طلب الاطلاع على بياناتك الشخصية أو تعديلها أو حذفها من خلال صفحة <strong><a asp-page="/Contact">«تواصل معنا»</a></strong>.</p>
+        <p>سنعمل على تنفيذ طلبك خلال ٣٠ يومًا من تاريخ استلامه.</p>
+    }
+    else
+    {
+        <p>Last updated 1 January 2026</p>
+        <h2>1. What we collect</h2>
+        <p>We collect your name, mobile number and delivery address to fulfill your order. We store your email if you provide it at checkout, and your message and email if you contact us. We do not collect card details because the store has no online payments.</p>
+        <h2>2. How we use it</h2>
+        <p>We use your information to prepare, deliver and support your order and answer your questions. We do not sell your data or use it for advertising.</p>
+        <h2>3. Who we share it with</h2>
+        <p>We share your name, phone number and address with your courier for delivery only.</p>
+        <h2>4. Cart storage</h2>
+        <p>We store your cart on the store server and use a secure browser cookie to find it after a reload. Clearing your browser data disconnects your browser from that cart.</p>
+        <h2>5. Your rights</h2>
+        <p>You can ask what information we hold about you, or ask us to correct or delete it. Contact us and we will act on your request within 30 days.</p>
+        <p><a asp-page="/Contact">Contact Us</a></p>
+    }
 </article>

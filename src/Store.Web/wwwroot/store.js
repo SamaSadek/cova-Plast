@@ -1,11 +1,64 @@
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const heroPreview = document.querySelector("[data-hero-preview]");
+if (heroPreview) {
+    const controls = heroPreview.querySelector(".hero-preview-controls");
+    const image = heroPreview.querySelector("img");
+    const palettes = [...controls.querySelectorAll(".hero-swatches")];
+    const selections = palettes.map(palette => palette.querySelector("button"));
+    const next = controls.querySelector(".hero-preview-next");
+    const action = next.querySelector("[data-preview-action]");
+    const status = controls.querySelector("[role='status']");
+    let active = 0;
+    let revision = 0;
+    let animation;
+
+    async function show(button, index) {
+        const request = ++revision;
+        if (image.getAttribute("src") !== button.dataset.previewSrc) {
+            const candidate = new Image();
+            candidate.src = button.dataset.previewSrc;
+            try {
+                await candidate.decode();
+            } catch {
+                return;
+            }
+            if (request !== revision) return;
+            image.src = candidate.src;
+            animation?.cancel();
+            if (!reducedMotion.matches) {
+                animation = image.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 220 });
+            }
+        }
+        image.alt = button.dataset.previewLabel;
+        status.textContent = image.alt;
+        selections[index].setAttribute("aria-pressed", "false");
+        selections[index] = button;
+        button.setAttribute("aria-pressed", "true");
+        active = index;
+        palettes.forEach((palette, position) => { palette.hidden = position !== active; });
+        action.textContent = active === 0 ? next.dataset.showTable : next.dataset.showChair;
+    }
+
+    palettes.forEach((palette, index) => {
+        palette.hidden = index !== active;
+        palette.addEventListener("click", event => {
+            const button = event.target.closest("[data-preview-src]");
+            if (button) void show(button, index);
+        });
+    });
+    next.addEventListener("click", () => {
+        const index = 1 - active;
+        void show(selections[index], index);
+    });
+    controls.hidden = false;
+}
 const story = document.querySelector(".lyne-story");
 
 if (story) {
     const stage = story.querySelector(".story-stage");
     const teal = story.querySelector(".story-teal");
     const red = story.querySelector(".story-red");
-    const close = story.querySelector(".story-close");
     const compact = window.matchMedia("(max-width: 720px)");
     const clamp = value => Math.min(1, Math.max(0, value));
     const ease = value => value * value * (3 - 2 * value);
@@ -18,7 +71,6 @@ if (story) {
         const progress = clamp(-bounds.top / Math.max(1, bounds.height - stage.clientHeight));
         const move = ease(clamp(progress / 0.85));
         const swap = ease(clamp((progress - 0.27) / 0.45));
-        const reveal = ease(clamp((progress - 0.52) / 0.38));
         const direction = document.documentElement.dir === "rtl" ? -1 : 1;
         const x = compact.matches ? 3 - 6 * move : direction * (25 - 54 * move);
         const y = compact.matches ? 2 + 9 * move : 7 + 4 * move;
@@ -28,8 +80,6 @@ if (story) {
         red.style.transform = `translate(${x}%, ${y}%) rotate(${rotation + 19 * (1 - swap)}deg) scale(${scale})`;
         teal.style.opacity = String(1 - swap);
         red.style.opacity = String(swap);
-        close.style.setProperty("--reveal", String(reveal));
-        close.style.transform = `translateY(${(1 - reveal) * 24}px)`;
     }
 
     function scheduleStory() {
@@ -41,7 +91,7 @@ if (story) {
     function setMotion() {
         story.classList.toggle("has-motion", !reducedMotion.matches);
         if (reducedMotion.matches) {
-            for (const element of [teal, red, close]) element.removeAttribute("style");
+            for (const element of [teal, red]) element.removeAttribute("style");
         } else {
             scheduleStory();
         }

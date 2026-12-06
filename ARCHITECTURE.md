@@ -4,7 +4,7 @@ Store.Web is the single deployable application. Customer requests enter through 
 
 The protected guest cart cookie contains the cart identifier. Review creates a short-lived protected confirmation containing a request key and a fingerprint of the quote and delivery details. Checkout locks the cart, nationwide fee and catalog rows, recalculates the quote, and allocates inventory. Order creation, line snapshots, and cart clearing commit together. The cart lock and unique request key make a repeat submission return the original order.
 
-Money enters the catalog as integer EGP minor units. Addition and multiplication are exact. The order number serves as a customer support reference. The status page requires a separate token in a secure cookie. Its hash is stored with the order and staff can revoke it.
+Staff enter prices and delivery fees in EGP. The application validates up to two decimal places and converts the amount to integer minor units for storage and exact arithmetic. The order number serves as a customer support reference. The status page requires a separate token in a secure cookie. Its hash is stored with the order and staff can revoke it.
 
 Cash orders start placed and due on delivery. Staff confirm, pack, dispatch and mark delivered. Dispatch consumes the allocation and deducts on-hand stock. Cancellation before dispatch releases the allocation. Cash collection is a separate recorded action. Row locks serialize order changes. Staff updates commit with their audit entries.
 

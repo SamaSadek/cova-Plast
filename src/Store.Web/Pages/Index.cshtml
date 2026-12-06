@@ -1,9 +1,32 @@
 @page
 @model IndexModel
+@using Store.Web.Features.Catalog
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
     ViewData["Title"] = T("Lyne collection", "مجموعة لاين");
+    ViewData["Description"] = T("Explore the Lyne collection from Cova Plast. Shop chairs, tables, and dining sets in a range of finishes, with delivery throughout Egypt.", "اكتشف مجموعة لاين من كوفا بلاست. تسوّق الكراسي والترابيزات والأطقم بألوان متنوعة، مع التوصيل لجميع محافظات مصر.");
+    var chair = T("Lyne Chair", "كرسي لاين");
+    var table = T("Lyne Table", "ترابيزة لاين");
+    var previews = new[]
+    {
+        (Name: chair, Choices: LyneCollection.Products.Where(product => product.Slug.StartsWith("lyne-chair-")).SelectMany(product => product.Choices)),
+        (Name: table, Choices: LyneCollection.Products.Single(product => product.Slug == "lyne-table").Choices.AsEnumerable())
+    };
+    var swatches = new Dictionary<string, string>
+    {
+        ["teal-three-quarter"] = "#164c49",
+        ["blue-three-quarter"] = "#567b9a",
+        ["grey-three-quarter"] = "#777a76",
+        ["tan-white-preview"] = "#ab7954",
+        ["yellow-white-three-quarter"] = "#d5a735",
+        ["red-three-quarter"] = "#963d38",
+        ["yellow-charcoal-three-quarter"] = "#d5a735",
+        ["table-white"] = "#eeeae0",
+        ["table-grey"] = "#858580",
+        ["table-charcoal"] = "#393c3e"
+    };
+    var initial = previews[0].Choices.First();
 }
 <section class="hero lyne-hero">
     <div class="hero-copy">
@@ -15,22 +38,43 @@
             <a class="story-link" href="#lyne-story">@T("Meet Lyne", "تعرّف على لاين") <span aria-hidden="true">↓</span></a>
         </div>
     </div>
-    <div class="hero-photo">
-        <img src="~/images/lyne-teal-three-quarter-transparent.webp" alt="@T("Lyne chair in teal", "كرسي لاين باللون الفيروزي")" fetchpriority="high">
+    <div class="hero-preview" data-hero-preview>
+        <div class="hero-photo">
+            <img src="@Url.Content($"~/images/lyne-{initial.Photo}-transparent.webp")" alt="@($"{chair} — {initial.Label(ar)}")" fetchpriority="high">
+        </div>
+        <div class="hero-preview-controls" hidden>
+            <div class="hero-preview-options">
+                @foreach (var preview in previews)
+                {
+                    <div class="hero-swatches" role="group" aria-label="@preview.Name">
+                        @foreach (var choice in preview.Choices)
+                        {
+                            <button type="button" aria-label="@choice.Label(ar)" title="@choice.Label(ar)"
+                                    aria-pressed="@(choice == initial ? "true" : "false")"
+                                    data-preview-src="@Url.Content($"~/images/lyne-{choice.Photo}-transparent.webp")"
+                                    data-preview-label="@($"{preview.Name} — {choice.Label(ar)}")">
+                                <span aria-hidden="true" style="--finish: @swatches[choice.Photo]; --base: @(choice.Sku.EndsWith("-DARK") || choice.Photo == "red-three-quarter" ? "#393c3e" : preview.Name == chair ? "#eeeae0" : swatches[choice.Photo])"></span>
+                            </button>
+                        }
+                    </div>
+                }
+                <span class="hero-preview-status" role="status"></span>
+            </div>
+            <button class="hero-preview-next" type="button" data-show-chair="@T("Show chair", "اعرض الكرسي")"
+                    data-show-table="@T("Show table", "اعرض الترابيزة")">
+                <span data-preview-action>@T("Show table", "اعرض الترابيزة")</span><span class="hero-preview-arrow" aria-hidden="true">→</span>
+            </button>
+        </div>
     </div>
 </section>
 <section class="lyne-story" id="lyne-story" aria-labelledby="story-title">
     <div class="story-stage">
         <div class="story-track" aria-hidden="true"></div>
         <img class="story-chair story-teal" src="~/images/lyne-teal-three-quarter-transparent.webp" alt="" decoding="async">
-        <img class="story-chair story-red" src="~/images/lyne-red-three-quarter-transparent.webp" alt="" decoding="async">
+        <img class="story-chair story-red" src="~/images/lyne-red-three-quarter-transparent.webp" alt="" decoding="async" loading="lazy">
         <div class="story-copy">
             <h2 id="story-title">@T("Drawn in lines.", "تصميم ترسمه الخطوط.")</h2>
             <p>@T("Follow the curves from the open back to the seat.", "تتبّع الانحناءات من الظهر المفتوح إلى المقعد.")</p>
-        </div>
-        <div class="story-close">
-            <p>@T("See how the silhouette changes with a different finish.", "شاهد كيف يتغيّر شكل الكرسي مع لون مختلف.")</p>
-            <a href="#studio">@T("Explore the studio views", "استكشف صور الاستوديو") <span aria-hidden="true">↓</span></a>
         </div>
     </div>
 </section>

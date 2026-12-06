@@ -4,6 +4,8 @@
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var copy = await StoreCopy.ReadAsync(true, HttpContext.RequestAborted);
     ViewData["Title"] = ar ? "كلمنا" : "Contact Us";
+    ViewData["Description"] = ar ? "تواصل مع كوفا بلاست للاستفسار عن منتجات لاين والطلبات والتوصيل."
+        : "Contact Cova Plast for questions about Lyne products, orders, and delivery.";
 }
 <section class="wrap narrow">
     <h1>@ViewData["Title"]</h1>

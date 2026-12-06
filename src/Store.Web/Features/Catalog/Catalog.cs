@@ -59,7 +59,11 @@ public sealed class CatalogService(StoreDb db)
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim().ToLowerInvariant();
-            query = query.Where(p => p.Name.ToLower().Contains(term) || p.ArabicName.Contains(term));
+            var matchingSkus = LyneCollection.Products.SelectMany(item => item.Choices)
+                .Where(choice => choice.Name.Contains(term, StringComparison.OrdinalIgnoreCase) || choice.ArabicName.Contains(term))
+                .Select(choice => choice.Sku).ToArray();
+            query = query.Where(p => p.Name.ToLower().Contains(term) || p.ArabicName.Contains(term)
+                || p.Variants.Any(v => v.Active && matchingSkus.Contains(v.Sku)));
         }
         return query.OrderBy(p => p.Id).Skip((Math.Clamp(page, 1, 10000) - 1) * PageSize)
             .Take(PageSize + 1).Include(p => p.Images)

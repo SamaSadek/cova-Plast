@@ -1,8 +1,11 @@
 @page
+@using Store.Web.Features.Catalog
+@using Store.Web.Features.Cart
 @model CartModel
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
+    string Money(long amount) => $"{amount / 100m:N2} {T("EGP", "ج.م.")}";
     ViewData["Title"] = T("Your cart", "سلتك");
 }
 <section class="wrap narrow">
@@ -10,25 +13,61 @@
     @if (Model.Unavailable) { <p role="alert" class="notice">@T("That quantity is unavailable.", "هذه الكمية غير متاحة.")</p> }
     @if (Model.Cart is { Items.Count: > 0 } cart)
     {
-        <ul class="rows">
+        <ul class="rows cart-items">
         @foreach (var line in cart.Items)
         {
-            <li>
-                <h3>@(ar ? line.Variant.Product.ArabicName : line.Variant.Product.Name)</h3>
-                <p>@((line.Variant.Price / 100m).ToString("N2")) @T("EGP each", "ج.م. للقطعة")</p>
-                @if (line.Variant.Price == 0 && !PreviewOrders.AllowUnpriced) { <p>@T("Price coming soon", "السعر قريبًا")</p> }
-                <form method="post" asp-page-handler="Update">
-                    <input type="hidden" name="variantId" value="@line.VariantId">
-                    <label for="qty-@line.VariantId">@T("Quantity", "الكمية")</label>
-                    <input id="qty-@line.VariantId" name="quantity" type="number" min="1" max="99" value="@line.Quantity">
-                    <button>@T("Update", "تحديث")</button>
-                    <button name="quantity" value="0" formaction="@Url.Page("/Cart", "Remove", new { variantId = line.VariantId })">@T("Remove", "حذف")</button>
-                </form>
+            var variant = line.Variant;
+            var product = variant.Product;
+            var name = LyneCollection.ItemName(variant, ar);
+            var choice = LyneCollection.Choice(variant.Sku);
+            var photo = choice is not null ? $"/images/lyne-{choice.Photo}-transparent.webp"
+                : (product.Images.FirstOrDefault(ProductPhotos.IsUpload)
+                    ?? product.Images.OrderBy(image => image.SortOrder).FirstOrDefault())?.Path;
+            var unpriced = variant.Price == 0 && !PreviewOrders.AllowUnpriced;
+            var canIncrease = line.Quantity < Math.Min(CartService.MaxQuantity, variant.OnHand - variant.Reserved)
+                && variant.Active && product.Published && !unpriced;
+            <li class="cart-item">
+                <div class="cart-photo">
+                    @if (photo is not null)
+                    {
+                        <img src="@photo" alt="" width="144" height="144">
+                    }
+                </div>
+                <div class="cart-item-copy">
+                    <h3>@name</h3>
+                    @if (unpriced)
+                    {
+                        <p>@T("Price coming soon", "السعر قريبًا")</p>
+                    }
+                    else
+                    {
+                        <p class="cart-line-total"><strong>@Money(line.Total)</strong></p>
+                        <p class="cart-unit-price">@Money(variant.Price) @T("each", "للقطعة")</p>
+                    }
+                    <div class="cart-actions">
+                        <form method="post" asp-page-handler="Update" class="cart-quantity" aria-label="@T("Quantity", "الكمية")">
+                            <input type="hidden" name="variantId" value="@line.VariantId">
+                            <button name="quantity" value="@(line.Quantity - 1)" disabled="@(line.Quantity <= 1)"
+                                    aria-label="@T($"Decrease quantity for {name}", $"قلل كمية {name}")">−</button>
+                            <output aria-label="@T("Quantity", "الكمية")">@line.Quantity</output>
+                            <button name="quantity" value="@(line.Quantity + 1)" disabled="@(!canIncrease)"
+                                    aria-label="@T($"Increase quantity for {name}", $"زود كمية {name}")">+</button>
+                        </form>
+                        <form method="post" asp-page-handler="Remove">
+                            <input type="hidden" name="variantId" value="@line.VariantId">
+                            <button class="cart-remove" aria-label="@T($"Remove {name}", $"احذف {name}")">@T("Remove", "حذف")</button>
+                        </form>
+                    </div>
+                </div>
             </li>
         }
         </ul>
         @if (PreviewOrders.AllowUnpriced || cart.Items.All(i => i.Variant.Price > 0))
         {
+            <dl class="totals cart-subtotal">
+                <dt>@T("Subtotal before delivery", "الإجمالي قبل التوصيل")</dt>
+                <dd><strong>@Money(cart.Items.Sum(line => line.Total))</strong></dd>
+            </dl>
             <a class="button" asp-page="/Checkout">@T("Checkout", "إتمام الطلب")</a>
         }
         else { <p>@T("Remove unpriced items to continue.", "شيل المنتجات اللي لسه مالهاش سعر عشان تكمّل.")</p> }

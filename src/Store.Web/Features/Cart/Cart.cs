@@ -18,6 +18,7 @@ public sealed class CartItem
     public int VariantId { get; set; }
     public ProductVariant Variant { get; set; } = null!;
     public int Quantity { get; set; }
+    public long Total => Variant.Price * Quantity;
 }
 
 public sealed record PreviewOrders(bool AllowUnpriced);
@@ -45,7 +46,7 @@ public sealed class CartService(StoreDb db, IDataProtectionProvider protection, 
 
     public Task<GuestCart?> ReadAsync(Guid id, CancellationToken ct) =>
         db.Carts.AsNoTracking().Include(c => c.Items.OrderBy(i => i.VariantId))
-            .ThenInclude(i => i.Variant).ThenInclude(v => v.Product)
+            .ThenInclude(i => i.Variant).ThenInclude(v => v.Product).ThenInclude(p => p.Images)
             .SingleOrDefaultAsync(c => c.Id == id && c.ExpiresAt > DateTimeOffset.UtcNow, ct);
 
     public async Task<bool> UpdateAsync(HttpContext context, int variantId, int quantity, CancellationToken ct, bool add = false)

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Store.Web.Data;
 using Store.Web.Features.Cart;
+using Store.Web.Features.Catalog;
 using Store.Web.Features.Orders;
 using Store.Web.Features.Notifications;
 using Store.Web.Features.Shipping;
@@ -55,7 +56,8 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
             return null;
 
         return new Quote(fee, cart.Items.Select(i => new QuoteLine(i.VariantId, i.Variant.Sku,
-            i.Variant.Product.Name, i.Variant.Product.ArabicName, i.Variant.Price, i.Quantity)).ToArray());
+            LyneCollection.ItemName(i.Variant, false), LyneCollection.ItemName(i.Variant, true),
+            i.Variant.Price, i.Quantity)).ToArray());
     }
 
     public string Confirm(Guid cart, CheckoutInput input, Quote quote) =>

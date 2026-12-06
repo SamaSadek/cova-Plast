@@ -8,7 +8,8 @@ RUN dotnet publish src/Store.Web/Store.Web.csproj -c Release --no-restore -o /pu
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /publish .
-RUN mkdir -p /home/app/.aspnet/DataProtection-Keys && chown -R app:app /home/app/.aspnet
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys /home/app/product-photos \
+    && chown -R app:app /home/app/.aspnet /home/app/product-photos
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Store.Web.dll"]

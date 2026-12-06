@@ -1,5 +1,6 @@
 ﻿@page
 @model Store.Web.Areas.Admin.Pages.CatalogModel
+@using Store.Web.Features.Catalog
 @{ ViewData["Title"] = "Edit products"; }
 <header class="page-heading">
     <div><h1>Edit products</h1><p>Manage catalog copy, prices, stock and visibility.</p></div>
@@ -14,21 +15,30 @@
         <details class="order-card product-card" open="@(Model.EditingId == variant.Id)">
             <summary>
                 <span class="product-identity">
-                    @if (variant.Product.Images.OrderBy(p => p.SortOrder).FirstOrDefault() is { } photo)
+                    @if (variant.Product.Images.FirstOrDefault(ProductPhotos.IsUpload) is { } uploaded)
+                    { <img src="@uploaded.Path" alt="" loading="lazy" width="64" height="64"> }
+                    else if (LyneCollection.Choice(variant.Sku) is { } choice)
+                    { <img src="@choice.Gallery.First()" alt="" loading="lazy" width="64" height="64"> }
+                    else if (variant.Product.Images.OrderBy(p => p.SortOrder).FirstOrDefault() is { } photo)
                     { <img src="@photo.Path" alt="" loading="lazy" width="64" height="64"> }
-                    <span><strong>@variant.Product.Name</strong><small>@variant.Sku</small></span>
+                    <span><strong>@LyneCollection.ItemName(variant, false)</strong><small>@variant.Sku</small></span>
                 </span>
                 <span class="status">@(variant.Product.Published ? "Published" : "Draft")</span>
                 <span class="order-total"><strong>@((variant.Price / 100m).ToString("N2")) EGP</strong><small>@(variant.OnHand - variant.Reserved) available</small></span>
             </summary>
-            <form method="post" asp-page-handler="Update" class="order-body form-grid">
+            <form method="post" asp-page-handler="Update" enctype="multipart/form-data" class="order-body form-grid">
                 <input type="hidden" name="id" value="@variant.Id">
                 <label>English name <input name="name" value="@variant.Product.Name" maxlength="120" required></label>
                 <label>Arabic name <input name="arabicName" value="@variant.Product.ArabicName" maxlength="120" dir="rtl" required></label>
                 <label>English description <textarea name="description" maxlength="1000" required>@variant.Product.Description</textarea></label>
                 <label>Arabic description <textarea name="arabicDescription" maxlength="1000" dir="rtl" required>@variant.Product.ArabicDescription</textarea></label>
-                <label>Price in piastres <input type="number" name="price" min="0" max="1000000000" value="@variant.Price" required></label>
+                <label>Price (EGP) <input type="number" name="price" min="0" max="10000000" step="0.01" value="@Store.Web.Areas.Admin.Pages.EgpAmount.Format(variant.Price)" required></label>
                 <label>Stock adjustment <input type="number" name="stockDelta" value="0" required></label>
+                <div data-photo-picker>
+                    <label>Replace product photo <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+                    <img data-photo-preview alt="Selected photo preview" width="160" hidden>
+                    <small>Applies to all options under this product.</small>
+                </div>
                 <label class="check"><input type="checkbox" name="published" value="true" checked="@variant.Product.Published"> Published</label>
                 <div><button>Save product</button></div>
             </form>
@@ -38,16 +48,23 @@
 <section id="new-product" class="panel form-panel">
     <h2>Add product</h2>
     <p class="muted">New products start at 0 EGP. You can set the selling price after creating the product.</p>
-    <form method="post" asp-page-handler="Create" class="form-grid">
+    <form method="post" asp-page-handler="Create" enctype="multipart/form-data" class="form-grid">
         <label>URL slug <input asp-for="Input.Slug" required></label>
         <label>SKU <input asp-for="Input.Sku" required></label>
         <label>English name <input asp-for="Input.Name" required></label>
         <label>Arabic name <input asp-for="Input.ArabicName" dir="rtl" required></label>
         <label>English description <textarea asp-for="Input.Description" required></textarea></label>
         <label>Arabic description <textarea asp-for="Input.ArabicDescription" dir="rtl" required></textarea></label>
-        <label>Photo filename <input asp-for="Input.Photo"></label>
+        <div data-photo-picker>
+            <label>Upload product photo <input asp-for="Input.Photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <img data-photo-preview alt="Selected photo preview" width="160" hidden>
+            <small>JPEG, PNG, or WebP. Up to 10 MB and 16 megapixels.</small>
+        </div>
         <label>Opening stock <input asp-for="Input.OpeningStock" required></label>
         <label class="check"><input asp-for="Input.Published"> Publish product</label>
         <div><button>Create product</button></div>
     </form>
 </section>
+@section Scripts {
+    <script src="~/catalog-photo.js" asp-append-version="true" defer></script>
+}

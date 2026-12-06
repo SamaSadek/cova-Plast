@@ -1,20 +1,55 @@
 @page "/terms"
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    string T(string en, string arabic) => ar ? arabic : en;
-    ViewData["Title"] = T("Terms and conditions", "الشروط والأحكام");
+    ViewData["Title"] = ar ? "الشروط والأحكام" : "Terms and conditions";
+    ViewData["Description"] = ar ? "اطّلع على شروط الطلب والدفع والتوصيل والضمان لدى كوفا بلاست."
+        : "Read Cova Plast’s terms for orders, payment, delivery, and warranty.";
 }
 <article class="wrap narrow policy">
     <h1>@ViewData["Title"]</h1>
-    <p>@T("Last updated 1 January 2026", "آخر تحديث: ١ يناير ٢٠٢٦")</p>
-    <h2>@T("1. Orders", "١. الطلبات")</h2>
-    <p>@T("Submitting an order is an offer to purchase. We confirm your order when we issue its invoice and contact you to arrange delivery. We may decline an order if an item is out of stock or we cannot verify delivery details.", "إرسال الطلب من الموقع ده بيعتبر عرض للشراء. والطلب بيتأكد أول ما نصدر الفاتورة ونتواصل معاك عشان نرتب التوصيل. ومن حقنا نرفض الطلب لو المنتج خلص أو بيانات التوصيل مش متأكدين منها.")</p>
-    <h2>@T("2. Pricing and payment", "٢. الأسعار والدفع")</h2>
-    <p>@T("Prices are in Egyptian pounds and include taxes. Payment is cash to the courier on delivery. We do not accept online payments. Prices may change until your invoice is issued.", "كل الأسعار بالجنيه المصري وشاملة الضرايب. المتجر ده مبيقبلش دفع أونلاين، والدفع بيتم كاش للمندوب عند الاستلام. الأسعار ممكن تتغير، بس مش بعد ما نصدر فاتورة طلبك.")</p>
-    <h2>@T("3. Delivery", "٣. التوصيل")</h2>
-    <p>@T("We deliver to all Egyptian governorates within two to five business days of order confirmation. The flat delivery fee appears at checkout and on your invoice. Your courier will call before arriving, so please provide a working phone number.", "بنوصل لكل محافظات مصر خلال ٢ لـ ٥ أيام عمل من تأكيد الطلب. وبنضيف رسوم شحن ثابتة عند إتمام الطلب وبتظهر في فاتورتك. والمندوب هيكلمك قبل ما يوصل، فتأكد إن رقمك شغال.")</p>
-    <h2>@T("4. Warranty", "٤. الضمان")</h2>
-    <p>@T("Each chair has a two-year warranty against manufacturing defects. The warranty excludes normal wear, damage from misuse, and discoloration caused by chemical cleaners.", "كل كرسي معاه ضمان سنتين ضد عيوب التصنيع. والضمان مبيغطيش الاستهلاك الطبيعي، ولا التلف من سوء الاستخدام، ولا تغير اللون بسبب منظفات كيماوية.")</p>
-    <h2>@T("5. Contact", "٥. التواصل")</h2>
-    <p>@T("For questions about these terms, use the details on", "لأي استفسار عن الشروط دي، كلمنا من البيانات اللي في صفحة") <a asp-page="/Contact">@T("Contact Us", "كلمنا")</a>.</p>
+    @if (ar)
+    {
+        <p><strong>آخر تحديث: ١ يناير ٢٠٢٦</strong></p>
+        <p>مرحبًا بك في كوفا بلاست. نرجو منك الاطلاع على الشروط والأحكام التالية قبل إتمام عملية الشراء عبر موقعنا الإلكتروني.</p>
+
+        <h2>١. تأكيد الطلبات</h2>
+        <p>عند إرسال طلبك، يقوم فريقنا بمراجعة تفاصيله والتأكد من توفر المنتجات. يتم تأكيد الطلب بعد إصدار الفاتورة والتواصل معك لترتيب موعد التوصيل.</p>
+        <p>نحتفظ بالحق في رفض الطلب في حال عدم توفر المنتج أو تعذّر التحقق من بيانات التوصيل.</p>
+
+        <h2>٢. الأسعار والدفع</h2>
+        <p>جميع الأسعار المعروضة على الموقع بالجنيه المصري وتشمل الضرائب.</p>
+        <p>يتم الدفع نقدًا عند الاستلام لمندوب التوصيل.</p>
+        <p>قد تتغير الأسعار من وقت لآخر، مع التزامنا بالسعر الموضح في فاتورتك بمجرد إصدارها.</p>
+
+        <h2>٣. الشحن والتوصيل</h2>
+        <p>نوفر خدمة التوصيل إلى جميع محافظات مصر خلال <strong>يومين إلى ٥ أيام عمل</strong> من تاريخ تأكيد الطلب.</p>
+        <p>تبلغ رسوم الشحن <strong>١٠٠ جنيه مصري للطلب الواحد</strong>، وتظهر ضمن إجمالي الطلب قبل تأكيده وفي الفاتورة.</p>
+        <p>سيتواصل معك مندوب الشحن قبل الوصول، لذا يُرجى التأكد من صحة رقم الهاتف وعنوان التوصيل عند إتمام الطلب.</p>
+
+        <h2>٤. الضمان</h2>
+        <p>جميع كراسي كوفا بلاست مشمولة بضمان لمدة <strong>عامين ضد عيوب التصنيع</strong>.</p>
+        <p>لا يشمل الضمان الحالات التالية:</p>
+        <ul>
+            <li>التلف الناتج عن سوء الاستخدام.</li>
+            <li>آثار الاستخدام الطبيعي مع مرور الوقت.</li>
+            <li>تغير اللون الناتج عن استخدام المنظفات الكيميائية.</li>
+        </ul>
+
+        <h2>٥. تواصل معنا</h2>
+        <p>إذا كان لديك أي استفسار بشأن الشروط والأحكام أو خدماتنا، يسعدنا التواصل معك من خلال صفحة <a asp-page="/Contact">تواصل معنا</a>.</p>
+    }
+    else
+    {
+        <p>Last updated 1 January 2026</p>
+        <h2>1. Orders</h2>
+        <p>Submitting an order is an offer to purchase. We confirm your order when we issue its invoice and contact you to arrange delivery. We may decline an order if an item is out of stock or we cannot verify delivery details.</p>
+        <h2>2. Pricing and payment</h2>
+        <p>Prices are in Egyptian pounds and include taxes. Payment is cash to the courier on delivery. We do not accept online payments. Prices may change until your invoice is issued.</p>
+        <h2>3. Delivery</h2>
+        <p>We deliver to all Egyptian governorates within two to five business days of order confirmation. The flat delivery fee appears at checkout and on your invoice. Your courier will call before arriving, so please provide a working phone number.</p>
+        <h2>4. Warranty</h2>
+        <p>Each chair has a two-year warranty against manufacturing defects. The warranty excludes normal wear, damage from misuse, and discoloration caused by chemical cleaners.</p>
+        <h2>5. Contact</h2>
+        <p>For questions about these terms, use the details on <a asp-page="/Contact">Contact Us</a>.</p>
+    }
 </article>

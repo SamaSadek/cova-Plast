@@ -4,6 +4,7 @@
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var copy = await StoreCopy.ReadAsync(true, HttpContext.RequestAborted);
     ViewData["Title"] = ar ? "عن كوفا" : "About Us";
+    ViewData["Description"] = ar ? copy.AboutArabic : copy.AboutEnglish;
 }
 <section class="wrap narrow">
     <h1>@ViewData["Title"]</h1>

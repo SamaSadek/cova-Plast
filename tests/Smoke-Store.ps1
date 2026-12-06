@@ -10,11 +10,14 @@ $stranger = [IO.Path]::GetTempFileName()
 $owner = [IO.Path]::GetTempFileName()
 $staff = [IO.Path]::GetTempFileName()
 
-function Request-Store($Jar, $Path, [hashtable]$Fields) {
+function Request-Store($Jar, $Path, [hashtable]$Fields, $PhotoField, $PhotoPath) {
     $curlArgs = @('-fsSL', '-b', $Jar, '-c', $Jar, '--max-time', '15')
     if ($Fields) {
-        foreach ($key in $Fields.Keys) { $curlArgs += @('--data-urlencode', "$key=$($Fields[$key])") }
+        foreach ($key in $Fields.Keys) {
+            $curlArgs += @($(if ($PhotoPath) { '--form-string' } else { '--data-urlencode' }), "$key=$($Fields[$key])")
+        }
     }
+    if ($PhotoPath) { $curlArgs += @('--form', "$PhotoField=@$PhotoPath") }
     $result = (curl.exe @curlArgs "$BaseUrl$Path") -join [Environment]::NewLine
     if ($LASTEXITCODE -ne 0) { throw "HTTP request failed: $Path" }
     $result
@@ -27,9 +30,9 @@ function Find-Field($Markup, $Name) {
     [Net.WebUtility]::HtmlDecode($value)
 }
 
-function Submit-Store($Jar, $Path, $Page, [hashtable]$Fields) {
+function Submit-Store($Jar, $Path, $Page, [hashtable]$Fields, $PhotoField, $PhotoPath) {
     $Fields['__RequestVerificationToken'] = Find-Field $Page '__RequestVerificationToken'
-    Request-Store $Jar $Path $Fields
+    Request-Store $Jar $Path $Fields $PhotoField $PhotoPath
 }
 
 function Confirm-Match($Markup, $Needle, $Check) {
@@ -51,9 +54,13 @@ try {
     $contact = Request-Store $guest '/contact'
     Confirm-Match $contact 'Email coming soon' 'empty public contact'
     if ($contact -match 'mailto:') { throw 'Unexpected public email link.' }
-    Confirm-Match (Request-Store $guest '/products?q=Teal') 'Lyne Chair.*Teal' 'product search'
+    Confirm-Match (Request-Store $guest '/products?q=Teal') 'Lyne Chair' 'product search'
     Confirm-Match (Request-Store $guest '/products?q=does-not-exist') 'No products are available' 'empty search'
-    Confirm-Match (Request-Store $guest '/products/lyne-chair-red') 'Add to cart' 'product details'
+    Confirm-Match (Request-Store $guest '/products/lyne-chair-red') 'Red[^<]*Dark base' 'legacy chair redirects to finish'
+    Confirm-Match (Request-Store $guest '/products/lyne-table?sku=LYNE-TABLE-GREY') 'lyne-table-grey.webp' 'table selection'
+    Confirm-Match (Request-Store $guest '/products/lyne-chair-dark-base?sku=LYNE-CHAIR-YELLOW-DARK') 'lyne-yellow-charcoal-three-quarter.webp' 'dark chair base selection'
+    Confirm-Match (Request-Store $guest '/products/lyne-chair-light-base?sku=LYNE-CHAIR-YELLOW-LIGHT') 'lyne-yellow-white-three-quarter.webp' 'light chair base selection'
+    Confirm-Match (Request-Store $guest '/products/lyne-set?sku=LYNE-SET-RED') 'lyne-set-dark-base' 'dark set selection'
     Confirm-Status $stranger '/Admin' '302'
     'PASS Public routes, product search/details, contact placeholders and staff gate'
 
@@ -78,20 +85,28 @@ try {
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Create' $catalog @{
         'Input.Slug' = 'qa-chair'; 'Input.Sku' = 'QA-CHAIR'; 'Input.Name' = 'QA chair'; 'Input.ArabicName' = 'QA chair AR'
         'Input.Description' = 'Synthetic description'; 'Input.ArabicDescription' = 'Synthetic description AR'
-        'Input.Photo' = 'lyne-teal-front.webp'; 'Input.OpeningStock' = '2'; 'Input.Published' = 'true'
-    }
+        'Input.OpeningStock' = '2'; 'Input.Published' = 'true'
+    } 'Input.Photo' (Join-Path $PSScriptRoot '../src/Store.Web/wwwroot/images/lyne-teal-front.webp')
     Confirm-Match $catalog 'Product created' 'create product'
     $product = Request-Store $guest '/products/qa-chair'
+    $cover = [regex]::Match($product, '/product-photos/[a-f0-9]{32}\.webp').Value
+    if (!$cover) { throw 'Uploaded cover missing from the product page.' }
+    curl.exe -fsS -o NUL "$BaseUrl$cover"
+    if ($LASTEXITCODE -ne 0) { throw 'Uploaded cover could not be downloaded.' }
     Confirm-Match $product '0\.00' 'placeholder price'
     $variant = Find-Field $product 'variantId'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Update' $catalog @{
-        id = $variant; price = '25000'; stockDelta = '1'; published = 'true'; name = 'Updated QA chair'
+        id = $variant; price = '250.50'; stockDelta = '1'; published = 'true'; name = 'Updated QA chair'
         arabicName = 'QA chair AR'; description = 'Updated description'; arabicDescription = 'Description AR'
-    }
+    } 'photo' (Join-Path $PSScriptRoot '../src/Store.Web/wwwroot/images/lyne-teal-rear.webp')
     Confirm-Match $catalog 'Product updated' 'save catalog edits'
     $product = Request-Store $guest '/products/qa-chair'
     Confirm-Match $product 'Updated QA chair' 'public title update'
-    Confirm-Match $product '250\.00' 'public price update'
+    Confirm-Match $product '250\.50' 'public price update'
+    $replacement = [regex]::Match($product, '/product-photos/[a-f0-9]{32}\.webp').Value
+    if (!$replacement -or $replacement -eq $cover) { throw 'Replacement cover missing from product page.' }
+    curl.exe -fsS -o NUL "$BaseUrl$replacement"
+    if ($LASTEXITCODE -ne 0) { throw 'Replacement cover could not be downloaded.' }
     $content = Request-Store $owner '/Admin/Content'
     $copy = @{
         action = 'draft'; 'Input.AboutEnglish' = 'QA about text'; 'Input.AboutArabic' = 'QA Arabic about text'
@@ -112,8 +127,14 @@ try {
 
     $cart = Submit-Store $guest '/Cart?handler=Add' $product @{ variantId = $variant }
     Confirm-Match $cart 'Updated QA chair' 'cart add'
+    Confirm-Match $cart ([regex]::Escape($replacement)) 'cart product photo'
+    Confirm-Match $cart 'Increase quantity' 'cart increment control'
     $cart = Submit-Store $guest '/Cart?handler=Update' $cart @{ variantId = $variant; quantity = '2' }
-    Confirm-Match $cart 'value="2"' 'cart quantity update'
+    Confirm-Match $cart '<output[^>]*>2</output>' 'cart quantity update'
+    Confirm-Match $cart 'cart-line-total"><strong>501\.00 EGP' 'cart line total'
+    Confirm-Match $cart '<dd><strong>501\.00 EGP' 'cart subtotal'
+    $cart = Submit-Store $guest '/Cart?handler=Update' $cart @{ variantId = $variant; quantity = '1' }
+    Confirm-Match $cart 'cart-line-total"><strong>250\.50 EGP' 'cart decrement total'
     $cart = Submit-Store $guest '/Cart?handler=Remove' $cart @{ variantId = $variant }
     Confirm-Match $cart 'Your cart is empty' 'cart remove'
     $product = Request-Store $guest '/products/qa-chair'
@@ -132,19 +153,19 @@ try {
     Confirm-Match $checkout 'lang="en" dir="ltr"' 'checkout English switch'
     $address.Remove('language')
     $quote = Submit-Store $guest '/Checkout' $checkout $address
-    Confirm-Match $quote '600\.00' 'initial quote includes one EGP 100 fee'
+    Confirm-Match $quote '601\.00' 'initial quote includes one EGP 100 fee'
     $shipping = Request-Store $owner '/Admin/Shipping'
-    $shipping = Submit-Store $owner '/Admin/Shipping' $shipping @{ Fee = '12500' }
+    $shipping = Submit-Store $owner '/Admin/Shipping' $shipping @{ Fee = '125' }
     Confirm-Match $shipping 'Delivery fee saved' 'delivery fee edit'
     $address.Confirmation = Find-Field $quote 'Confirmation'
     $quote = Submit-Store $guest '/Checkout' $quote $address
     Confirm-Match $quote 'updated quote' 'stale delivery requote'
-    Confirm-Match $quote '625\.00' 'updated delivery total'
+    Confirm-Match $quote '626\.00' 'updated delivery total'
     $address.Confirmation = Find-Field $quote 'Confirmation'
     $confirmed = Submit-Store $guest '/Checkout' $quote $address
     $number = [regex]::Match($confirmed, 'CP-[A-F0-9]{20}').Value
     if (-not $number) { throw 'Private confirmation reference missing.' }
-    Confirm-Match $confirmed '625\.00' 'order confirmation total'
+    Confirm-Match $confirmed '626\.00' 'order confirmation total'
     Confirm-Status $stranger "/Order/$number" '404'
     'PASS Cart changes, bilingual checkout, delivery requote and private guest order'
 

@@ -1,12 +1,16 @@
 @model IndexModel
+@using Store.Web.Features.Catalog
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
+    var prioritizePhoto = ViewData["PrioritizeCollectionPhoto"] is true;
+    var language = T("en-EG", "ar-EG");
 }
 <section class="collection wrap" id="collection">
     <div class="section-head">
         <h2>@T("The collection", "المجموعة")</h2>
         <form class="search" method="get" action="/products#collection">
+            <input type="hidden" name="lang" value="@language">
             <label for="q">@T("Search products", "ابحث عن المنتجات")</label>
             <div><input id="q" name="q" value="@Model.Search" maxlength="100"><button>@T("Search", "بحث")</button></div>
         </form>
@@ -22,32 +26,58 @@
     <div class="cards">
         @foreach (var product in Model.Products.Take(Store.Web.Features.Catalog.CatalogService.PageSize))
         {
+            var loading = prioritizePhoto ? "eager" : "lazy";
+            var priority = prioritizePhoto ? "high" : null;
+            prioritizePhoto = false;
             <article class="card">
-                @if (product.Images.OrderBy(i => i.SortOrder).FirstOrDefault() is { } photo)
+                <div class="card-media">
+                @if (product.Images.FirstOrDefault(ProductPhotos.IsUpload) is { } cover)
                 {
-                    <img src="@photo.Path" alt="@photo.Alt" loading="lazy">
+                    <a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language"><img src="@cover.Path"
+                        alt="@(ar ? product.ArabicName : product.Name)" class="collection-cutout" loading="@loading" fetchpriority="@priority"></a>
                 }
+                else if (LyneCollection.Products.FirstOrDefault(entry => entry.Slug == product.Slug) is { } lyne
+                    && product.Variants.Any(v => v.Sku == lyne.Choices[0].Sku))
+                {
+                    <a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language"><img src="@($"/images/lyne-{lyne.Choices[0].Photo}-transparent.webp")"
+                        alt="@(ar ? product.ArabicName : product.Name)" class="collection-cutout" loading="@loading" fetchpriority="@priority"></a>
+                }
+                else if (product.Images.OrderBy(i => i.SortOrder).FirstOrDefault() is { } photo)
+                {
+                    <img src="@photo.Path" alt="@photo.Alt" loading="@loading" fetchpriority="@priority">
+                }
+                </div>
                 <div class="card-copy">
-                    <h3><a asp-page="/Product" asp-route-slug="@product.Slug">@(ar ? product.ArabicName : product.Name)</a></h3>
+                    <h3><a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@(ar ? product.ArabicName : product.Name)</a></h3>
                     <p>@(ar ? product.ArabicDescription : product.Description)</p>
-                    @foreach (var variant in product.Variants)
+                    @if (product.Variants.Count > 1)
                     {
+                        var priced = product.Variants.Where(v => v.Price > 0).Select(v => v.Price).DefaultIfEmpty().Min();
+                        @if (priced > 0) { <p>@T("From", "من") @((priced / 100m).ToString("N2")) @T("EGP", "ج.م.")</p> }
+                        else { <p>@T("Price coming soon", "السعر قريبًا")</p> }
+                        <a class="button card-action" asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@T("Choose options", "اختار اللون")</a>
+                    }
+                    else
+                    {
+                      foreach (var variant in product.Variants)
+                      {
                         <p>@((variant.Price / 100m).ToString("N2")) @T("EGP", "ج.م.")</p>
                         @if (variant.Price == 0 && !PreviewOrders.AllowUnpriced)
                         {
-                            <p>@T("Price coming soon", "السعر قريبًا")</p>
+                            <p class="card-action">@T("Price coming soon", "السعر قريبًا")</p>
                         }
                         else if (variant.OnHand > variant.Reserved)
                         {
-                            <form method="post" asp-page="/Cart" asp-page-handler="Add">
+                            <form class="card-action" method="post" asp-page="/Cart" asp-page-handler="Add" asp-route-lang="@language">
                                 <input type="hidden" name="variantId" value="@variant.Id">
                                 <button>@T("Add to cart", "ضيف للسلة")</button>
                             </form>
                         }
                         else
                         {
-                            <p>@T("Out of stock", "نفدت الكمية")</p>
+                            <p class="card-action">@T("Out of stock", "نفدت الكمية")</p>
                         }
+                      }
                     }
                 </div>
             </article>
@@ -56,11 +86,11 @@
     <nav class="pagination" aria-label="@T("Catalog pages", "صفحات الكتالوج")">
         @if (Model.CurrentPage > 1)
         {
-            <a asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage - 1)" asp-fragment="collection">@T("Previous", "السابق")</a>
+            <a asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage - 1)" asp-route-lang="@language" asp-fragment="collection">@T("Previous", "السابق")</a>
         }
         @if (Model.Products.Count > Store.Web.Features.Catalog.CatalogService.PageSize)
         {
-            <a asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage + 1)" asp-fragment="collection">@T("Next", "التالي")</a>
+            <a asp-route-q="@Model.Search" asp-route-p="@(Model.CurrentPage + 1)" asp-route-lang="@language" asp-fragment="collection">@T("Next", "التالي")</a>
         }
     </nav>
 </section>

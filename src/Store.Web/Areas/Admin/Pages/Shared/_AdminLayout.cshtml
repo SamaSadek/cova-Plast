@@ -16,7 +16,7 @@
 <a class="skip" href="#admin-main">Skip to content</a>
 <div class="admin-shell">
     <aside class="sidebar">
-        <a class="admin-brand" asp-page="/Index"><img src="~/images/cova.png" alt="Cova"><span>Store admin</span></a>
+        <a class="admin-brand" asp-page="/Index"><img src="~/images/cova.webp" width="384" height="128" alt="Cova"><span>Store admin</span></a>
         <nav aria-label="Admin navigation">
             <a asp-page="/Index" aria-current="@Active("/Index")">Statistics</a>
             <a asp-page="/Orders" aria-current="@(page == "/Orders" && !history ? "page" : null)">Pending orders</a>
@@ -39,5 +39,6 @@
         @RenderBody()
     </main>
 </div>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

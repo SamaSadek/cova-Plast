@@ -1,24 +1,49 @@
 @page "/products/{slug}"
 @model ProductModel
+@using Store.Web.Features.Catalog
+@inject StoreSearch Search
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
     var product = Model.Product;
+    var selected = Model.Selected;
+    var choice = selected is null ? null : LyneCollection.Choice(selected.Sku);
+    var gallery = choice?.Gallery ?? product.Images.Where(image => !ProductPhotos.IsUpload(image))
+        .OrderBy(image => image.SortOrder).Select(image => image.Path);
+    var photos = product.Images.Where(ProductPhotos.IsUpload).Select(image => image.Path).Concat(gallery).ToArray();
     ViewData["Title"] = ar ? product.ArabicName : product.Name;
+    ViewData["Description"] = ar
+        ? $"{product.ArabicName} من كوفا بلاست. {product.ArabicDescription}"
+        : $"{product.Name} by Cova Plast. {product.Description}";
+    ViewData["ShareImage"] = photos.FirstOrDefault();
+    ViewData["StructuredData"] = Search.ProductData(product, "/products/" + Uri.EscapeDataString(product.Slug),
+        T("en-EG", "ar-EG"), ar);
 }
-<section class="wrap details-grid">
+<section class="wrap product-detail">
+    <a class="product-back" asp-page="/Products" asp-route-lang="@T("en-EG", "ar-EG")">@T("Products", "منتجاتنا")</a>
     <div>
-        <a asp-page="/Products">@T("Products", "منتجاتنا")</a>
         <h1>@ViewData["Title"]</h1>
         <p class="page-copy">@(ar ? product.ArabicDescription : product.Description)</p>
         <p>@T("Delivery throughout Egypt. Cash on delivery.", "التوصيل لكل محافظات مصر. الدفع كاش عند الاستلام.")</p>
-        @foreach (var variant in product.Variants)
+        @if (product.Variants.Count > 1)
+        {
+            <nav class="product-choices" aria-label="@T("Product options", "اختيارات المنتج")">
+                @foreach (var option in product.Variants)
+                {
+                    <a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-sku="@option.Sku" asp-route-lang="@T("en-EG", "ar-EG")"
+                       aria-current="@(option.Id == selected?.Id ? "true" : null)">
+                        @(LyneCollection.Choice(option.Sku)?.Label(ar) ?? option.Sku)
+                    </a>
+                }
+            </nav>
+        }
+        @if (selected is { } variant)
         {
             <p>@((variant.Price / 100m).ToString("N2")) @T("EGP", "ج.م.")</p>
             @if (variant.Price == 0 && !PreviewOrders.AllowUnpriced) { <p>@T("Price coming soon", "السعر قريبًا")</p> }
             else if (variant.OnHand > variant.Reserved)
             {
-                <form method="post" asp-page="/Cart" asp-page-handler="Add" class="fields">
+                <form method="post" asp-page="/Cart" asp-page-handler="Add" asp-route-lang="@T("en-EG", "ar-EG")" class="fields">
                     <input type="hidden" name="variantId" value="@variant.Id">
                     <label for="qty-@variant.Id">@T("Quantity", "الكمية")</label>
                     <input id="qty-@variant.Id" type="number" name="quantity" min="1" max="@Math.Min(99, variant.OnHand - variant.Reserved)" value="1" required>
@@ -28,12 +53,13 @@
             else { <p>@T("Out of stock", "نفدت الكمية")</p> }
         }
     </div>
-    @if (product.Images.Count > 0)
+    @if (photos.Length > 0)
     {
-        <div class="angle-photo">
-            @foreach (var photo in product.Images.OrderBy(i => i.SortOrder))
+        <div class="angle-photo product-gallery" role="region" aria-label="@T("Product photos", "صور المنتج")" tabindex="@(photos.Length > 1 ? "0" : null)">
+            @for (var index = 0; index < photos.Length; index++)
             {
-                <img src="@photo.Path" alt="@photo.Alt" loading="lazy">
+                <img src="@photos[index]" alt="@(choice?.Label(ar) ?? (ar ? product.ArabicName : product.Name))"
+                     loading="@(index == 0 ? "eager" : "lazy")" fetchpriority="@(index == 0 ? "high" : "low")">
             }
         </div>
     }

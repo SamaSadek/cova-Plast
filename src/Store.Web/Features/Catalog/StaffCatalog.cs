@@ -13,30 +13,29 @@ public sealed class CatalogInput
     [Required, StringLength(120)] public string ArabicName { get; set; } = "";
     [Required, StringLength(1000)] public string Description { get; set; } = "";
     [Required, StringLength(1000)] public string ArabicDescription { get; set; } = "";
-    [StringLength(120), RegularExpression(@"[a-z0-9-]+\.webp")] public string? Photo { get; set; }
+    public IFormFile? Photo { get; set; }
     [Range(0, int.MaxValue)] public int OpeningStock { get; set; }
     public bool Published { get; set; }
 }
 
-public sealed class StaffCatalog(StoreDb db, IWebHostEnvironment environment)
+public sealed class StaffCatalog(StoreDb db)
 {
     public Task<List<ProductVariant>> ReadAsync(CancellationToken ct) =>
-        db.Variants.AsNoTracking().Include(v => v.Product).ThenInclude(p => p.Images)
+        db.Variants.AsNoTracking().Where(v => v.Active ||
+                (v.Sku != LyneCollection.RetiredNavyChair && v.Sku != LyneCollection.RetiredCharcoalChair))
+            .Include(v => v.Product).ThenInclude(p => p.Images)
             .OrderBy(v => v.Sku).Take(100).ToListAsync(ct);
 
-    public async Task<bool> CreateAsync(CatalogInput input, string actor, CancellationToken ct)
+    public async Task<bool> CreateAsync(CatalogInput input, string? photoPath, string actor, CancellationToken ct)
     {
-        if (input.Photo is { } photo && !environment.WebRootFileProvider.GetFileInfo("images/" + photo).Exists)
-            return false;
-
         var product = new Product
         {
             Category = new Category { Name = "Lyne" }, Name = input.Name, ArabicName = input.ArabicName,
             Description = input.Description, ArabicDescription = input.ArabicDescription, Slug = input.Slug, Published = input.Published,
             Variants = [new() { Sku = input.Sku, Price = 0, OnHand = input.OpeningStock, Active = true }]
         };
-        if (input.Photo is { } file)
-            product.Images.Add(new() { Path = "/images/" + file, Alt = input.Name });
+        if (photoPath is not null)
+            product.Images.Add(new() { Path = photoPath, Alt = input.Name });
         db.Products.Add(product);
         Audit(actor, input.Sku, $"Create SKU · placeholder price · opening stock {input.OpeningStock}");
         try
@@ -51,7 +50,7 @@ public sealed class StaffCatalog(StoreDb db, IWebHostEnvironment environment)
     }
 
     public async Task<bool> UpdateAsync(int id, long price, int stockDelta, bool published, string name,
-        string arabicName, string description, string arabicDescription, string actor, CancellationToken ct)
+        string arabicName, string description, string arabicDescription, string? photoPath, string actor, CancellationToken ct)
     {
         if (price is < 0 or > 1000000000 || string.IsNullOrWhiteSpace(name) || name.Length > 120
             || string.IsNullOrWhiteSpace(arabicName) || arabicName.Length > 120
@@ -75,6 +74,12 @@ public sealed class StaffCatalog(StoreDb db, IWebHostEnvironment environment)
             .SetProperty(x => x.ArabicName, arabicName.Trim())
             .SetProperty(x => x.Description, description.Trim())
             .SetProperty(x => x.ArabicDescription, arabicDescription.Trim()), ct);
+        if (photoPath is not null)
+        {
+            await db.Set<ProductImage>().Where(image => image.ProductId == variant.ProductId
+                && image.Path.StartsWith(ProductPhotos.UrlPrefix)).ExecuteDeleteAsync(ct);
+            db.Set<ProductImage>().Add(new() { ProductId = variant.ProductId, Path = photoPath, Alt = name.Trim() });
+        }
         Audit(actor, variant.Sku, $"Set price {price} · stock adjustment {stockDelta} · published {published}");
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
