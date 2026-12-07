@@ -20,15 +20,9 @@
             var variant = line.Variant;
             var product = variant.Product;
             var name = ar ? product.ArabicName : product.Name;
-            var choice = LyneCollection.Choice(variant.Sku);
-            var option = LyneCollection.OptionLabel(variant, ar);
-            var baseSeparator = name.LastIndexOf(" · ", StringComparison.Ordinal);
-            if (option is not null && baseSeparator >= 0 && option.EndsWith(name[baseSeparator..], StringComparison.OrdinalIgnoreCase))
-                option = option[..^(name.Length - baseSeparator)];
+            var option = LyneCollection.ShortOptionLabel(variant, ar);
             var lineName = option is null ? name : $"{name} — {option}";
-            var photo = choice is not null ? $"/images/lyne-{choice.Photo}-transparent.webp"
-                : (product.Images.FirstOrDefault(ProductPhotos.IsUpload)
-                    ?? product.Images.OrderBy(image => image.SortOrder).FirstOrDefault())?.Path;
+            var photo = ProductPhotos.Thumbnail(variant);
             var unpriced = variant.Price == 0 && !PreviewOrders.AllowUnpriced;
             var canIncrease = line.Quantity < Math.Min(CartService.MaxQuantity, variant.OnHand - variant.Reserved)
                 && variant.Active && product.Published && !unpriced;

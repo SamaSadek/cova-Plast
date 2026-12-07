@@ -1,6 +1,7 @@
 @page
 @model CheckoutModel
 @using Microsoft.AspNetCore.Localization
+@using Store.Web.Features.Catalog
 @{
     var culture = HttpContext.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture ?? CultureInfo.CurrentCulture;
     var ar = culture.TwoLetterISOLanguageName == "ar";
@@ -9,7 +10,7 @@
     ViewData["Title"] = T("Checkout", "إتمام الطلب");
     ViewData["CheckoutLanguageForm"] = Model.Quote is not null;
 }
-<section class="wrap narrow">
+<section class="wrap narrow checkout">
     <h1>@ViewData["Title"]</h1>
     @if (PreviewOrders.AllowUnpriced)
     {
@@ -24,14 +25,34 @@
         <form method="post" class="fields" id="checkout-form">
             <div asp-validation-summary="All" role="alert"></div>
             @if (Model.ReviewAgain) { <p role="status">@T("Please review the updated quote before placing your order.", "راجع عرض السعر المحدّث قبل تأكيد الطلب.")</p> }
-            <ul>
-                @foreach (var line in quote.Lines) { <li>@line.Quantity × @(ar ? line.ArabicName : line.Name) · @Money(line.Total)</li> }
-            </ul>
-            <dl class="totals">
-                <dt>@T("Subtotal, tax included", "المجموع شامل الضريبة")</dt><dd>@Money(quote.Subtotal)</dd>
-                <dt>@T("Delivery", "التوصيل")</dt><dd>@Money(quote.ShippingFee)</dd>
-                <dt><strong>@T("Total", "الإجمالي")</strong></dt><dd><strong>@Money(quote.Total)</strong></dd>
-            </dl>
+            <section class="checkout-summary" aria-labelledby="checkout-summary-heading">
+                <h2 id="checkout-summary-heading">@T("Order summary", "ملخص الطلب")</h2>
+                <ul class="checkout-items" role="list">
+                    @foreach (var line in quote.Lines)
+                    {
+                        var variant = line.Variant;
+                        var name = ar ? variant?.Product.ArabicName ?? line.ArabicName : variant?.Product.Name ?? line.Name;
+                        var option = variant is null ? null : LyneCollection.ShortOptionLabel(variant, ar);
+                        var photo = variant is null ? null : ProductPhotos.Thumbnail(variant);
+                        <li class="checkout-item">
+                            <div class="cart-photo" aria-hidden="true">
+                                @if (photo is not null) { <img src="@photo" alt="" width="72" height="72"> }
+                            </div>
+                            <div class="checkout-item-copy">
+                                <strong>@name</strong>
+                                @if (option is not null) { <span>@option</span> }
+                                <span>@T($"Qty {line.Quantity}", $"الكمية {line.Quantity}")</span>
+                            </div>
+                            <bdi class="checkout-amount">@Money(line.Total)</bdi>
+                        </li>
+                    }
+                </ul>
+                <dl class="totals checkout-totals">
+                    <dt>@T("Subtotal, tax included", "المجموع شامل الضريبة")</dt><dd><bdi>@Money(quote.Subtotal)</bdi></dd>
+                    <dt>@T("Delivery", "التوصيل")</dt><dd><bdi>@Money(quote.ShippingFee)</bdi></dd>
+                    <dt><strong>@T("Total", "الإجمالي")</strong></dt><dd><strong><bdi>@Money(quote.Total)</bdi></strong></dd>
+                </dl>
+            </section>
             <label asp-for="Input.Name">@T("Full name", "الاسم الكامل")</label>
             <input asp-for="Input.Name" autocomplete="name" maxlength="120" required>
             <label asp-for="Input.Email">@T("Email (optional)", "البريد الإلكتروني (اختياري)")</label>

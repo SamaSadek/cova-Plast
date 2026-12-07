@@ -152,6 +152,9 @@ try {
     $product = Request-Store $guest '/products/qa-chair'
     $cart = Submit-Store $guest '/Cart?handler=Add' $product @{ variantId = $variant; quantity = '2' }
     $checkout = Request-Store $guest '/Checkout'
+    Confirm-Match $checkout 'class="checkout-summary"' 'checkout order summary'
+    Confirm-Match $checkout ([regex]::Escape($replacement)) 'checkout item thumbnail'
+    Confirm-Match $checkout '<span>Qty 2</span>' 'checkout shows the ordered quantity'
     Confirm-Match $checkout '100\.00 EGP' 'delivery fee is shown before entering an address'
     Confirm-Match $checkout '601\.00 EGP' 'initial total is shown before entering an address'
     Confirm-Match $checkout 'Place order' 'checkout can be submitted directly'

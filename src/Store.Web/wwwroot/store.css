@@ -379,6 +379,33 @@ nav a:hover{
     margin:0;
 }
 
+.checkout .validation-summary-valid { display: none; }
+.checkout-summary {
+    padding: clamp(.85rem, 2.5vw, 1.5rem);
+    margin-block-end: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--panel-radius);
+    background: #fffefa;
+}
+.checkout-summary h2 { font-size: 1.2rem; margin-block-end: .8rem; }
+.checkout-items { list-style: none; margin: 0; padding: 0; }
+.checkout-item {
+    display: grid;
+    grid-template-columns: clamp(2.75rem, 12vw, 4.5rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(.5rem, 2vw, 1rem);
+    padding-block: .75rem;
+    border-block-end: 1px solid var(--line);
+}
+.checkout-item-copy { display: grid; line-height: 1.35; overflow-wrap: anywhere; }
+.checkout-item-copy span { font-size: .875rem; color: #4c6260; }
+.checkout-amount, .checkout-totals dd {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.checkout-totals { grid-template-columns: minmax(0, 1fr) auto; margin-block: .9rem 0; }
+
 footer{
     border-top:4px solid var(--ink);
 }
@@ -826,14 +853,73 @@ footer{
 .site-footer .footer-heading { margin: 0 0 .2rem; color: #4c6260; font-size: .75rem; font-weight: 750; text-transform: uppercase; }
 .site-footer nav a { justify-self: start; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .site-footer .brand-logo { margin-block-end: .8rem; }
-.cart-link { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.site-nav { margin-inline-start: auto; }
+.site-header-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: clamp(.7rem, 3vw, 2.5rem);
+}
+.site-menu-toggle { display: none; }
+.cart-link { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-weight: 650; text-decoration: none; }
+.cart-link:hover { text-decoration: underline; }
 .cart-count { min-inline-size: 1.5rem; padding: .12rem .3rem; border-radius: 1rem; background: var(--ink); color: white; text-align: center; font-size: .78rem; line-height: 1.25; }
 .policy h1 { margin-block-end: 1rem; }
 .policy h2 { font-size: 1.55rem; margin-block: 2rem .5rem; }
 
-@media (max-width: 620px) {
-    .site-header { flex-wrap: wrap; }
-    .site-header nav { flex: 1 1 100%; flex-wrap: wrap; }
+@media (max-width: 720px) {
+    .site-header {
+        position: relative;
+        min-height: 4rem;
+        padding: .5rem max(.65rem, 3vw);
+        gap: .5rem;
+        flex-wrap: wrap;
+    }
+    .site-brand { flex: 0 1 auto; min-width: 0; }
+    .site-brand .brand-logo { width: clamp(4.25rem, 18vw, 6rem); max-width: 100%; }
+    .site-header-actions { gap: .5rem; }
+    .site-header-actions .cart-link, .site-header-actions .language-toggle { min-height: 44px; }
+    .site-header .site-nav { order: 1; flex-basis: 100%; flex-wrap: wrap; margin: 0; }
+    .site-header[data-menu-ready] { flex-wrap: nowrap; }
+    .site-header[data-menu-open] { z-index: 3; }
+    .site-header[data-menu-ready]:not([data-menu-open]) .site-nav { display: none; }
+    .site-header[data-menu-ready] .site-nav {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 100%;
+        display: grid;
+        gap: .1rem;
+        padding: .4rem max(.65rem, 3vw) .7rem;
+        background: var(--paper);
+        border-block: 1px solid var(--line);
+        box-shadow: 0 .6rem 1.2rem #064e5014;
+    }
+    .site-header[data-menu-ready] .site-nav a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding-inline: .65rem;
+        border-radius: var(--control-radius);
+    }
+    .site-header[data-menu-ready] .site-nav a:hover { background: var(--accent); }
+    .site-header[data-menu-ready] .site-menu-toggle {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+    }
+    .site-menu-toggle span {
+        width: 1rem;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        box-shadow: 0 -.3rem currentColor, 0 .3rem currentColor;
+    }
+    .site-header[data-menu-open] .site-menu-toggle { background: var(--accent); }
 }
 
 @media (max-width: 720px) {

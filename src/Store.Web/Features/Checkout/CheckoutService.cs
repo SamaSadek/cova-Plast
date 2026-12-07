@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Store.Web.Data;
@@ -27,6 +28,7 @@ public sealed class CheckoutInput
 public sealed record QuoteLine(int VariantId, string Sku, string Name, string ArabicName, long Price, int Quantity)
 {
     public long Total => Price * Quantity;
+    [JsonIgnore] public ProductVariant? Variant { get; init; }
 }
 
 public sealed record Quote(long ShippingFee, QuoteLine[] Lines)
@@ -56,7 +58,7 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
 
         return new Quote(fee, cart.Items.Select(i => new QuoteLine(i.VariantId, i.Variant.Sku,
             LyneCollection.ItemName(i.Variant, false), LyneCollection.ItemName(i.Variant, true),
-            i.Variant.Price, i.Quantity)).ToArray());
+            i.Variant.Price, i.Quantity) { Variant = i.Variant }).ToArray());
     }
 
     public string Confirm(Guid cart, Quote quote) =>
