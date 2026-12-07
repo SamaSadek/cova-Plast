@@ -63,6 +63,15 @@ public static class LyneCollection
         (arabic ? variant.ArabicOptionName ?? variant.OptionName : variant.OptionName ?? variant.ArabicOptionName)
         ?? Choice(variant.Sku)?.Label(arabic);
 
+    public static string? ShortOptionLabel(ProductVariant variant, bool arabic)
+    {
+        var name = arabic ? variant.Product.ArabicName : variant.Product.Name;
+        var option = OptionLabel(variant, arabic);
+        var separator = name.LastIndexOf(" · ", StringComparison.Ordinal);
+        return option is not null && separator >= 0 && option.EndsWith(name[separator..], StringComparison.OrdinalIgnoreCase)
+            ? option[..^(name.Length - separator)] : option;
+    }
+
     public static string ItemName(ProductVariant variant, bool arabic)
     {
         var name = arabic ? variant.Product.ArabicName : variant.Product.Name;

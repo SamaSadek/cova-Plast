@@ -68,6 +68,12 @@ public sealed class ProductPhotos(IWebHostEnvironment environment, IConfiguratio
 
     public static bool IsUpload(ProductImage image) => image.Path.StartsWith(UrlPrefix, StringComparison.Ordinal);
 
+    public static string? Thumbnail(ProductVariant variant) =>
+        variant.Product.Images.FirstOrDefault(IsUpload)?.Path
+        ?? (LyneCollection.Choice(variant.Sku) is { } choice
+            ? $"/images/lyne-{choice.Photo}-transparent.webp"
+            : variant.Product.Images.OrderBy(image => image.SortOrder).FirstOrDefault()?.Path);
+
     private static SKBitmap? Orient(SKBitmap bitmap, SKEncodedOrigin origin)
     {
         if (origin == SKEncodedOrigin.TopLeft)
