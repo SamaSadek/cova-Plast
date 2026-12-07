@@ -48,40 +48,42 @@
                 }
                 </div>
                 <div class="card-copy">
-                    <h3><a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@(ar ? product.ArabicName : product.Name)</a></h3>
-                    @if (product.Variants.Count == 1 && LyneCollection.OptionLabel(product.Variants[0], ar) is { } finish)
-                    {
-                        <p>@finish</p>
-                    }
-                    <p>@(ar ? product.ArabicDescription : product.Description)</p>
+                    <div class="card-title">
+                        <h3><a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@(ar ? product.ArabicName : product.Name)</a></h3>
+                        @if (product.Variants.Count == 1 && LyneCollection.OptionLabel(product.Variants[0], ar) is { } finish)
+                        {
+                            <p class="card-finish">@finish</p>
+                        }
+                    </div>
+                    <p class="card-description">@(ar ? product.ArabicDescription : product.Description)</p>
                     @if (product.Variants.Count > 1)
                     {
                         var priced = product.Variants.Where(v => v.Price > 0).Select(v => v.Price).DefaultIfEmpty().Min();
-                        @if (priced > 0) { <p>@T("From", "من") @((priced / 100m).ToString("N2")) @T("EGP", "ج.م.")</p> }
-                        else { <p>@T("Price coming soon", "السعر قريبًا")</p> }
+                        @if (priced > 0) { <p class="card-price">@T("From", "من") <bdi>@((priced / 100m).ToString("N2"))</bdi> @T("EGP", "ج.م.")</p> }
+                        else { <p class="card-price">@T("Price coming soon", "السعر قريبًا")</p> }
                         <a class="button card-action" asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@T("Choose options", "اختار اللون")</a>
                     }
-                    else
+                    else if (product.Variants.FirstOrDefault() is { } variant)
                     {
-                      foreach (var variant in product.Variants)
-                      {
-                        <p>@((variant.Price / 100m).ToString("N2")) @T("EGP", "ج.م.")</p>
                         @if (variant.Price == 0 && !PreviewOrders.AllowUnpriced)
                         {
-                            <p class="card-action">@T("Price coming soon", "السعر قريبًا")</p>
-                        }
-                        else if (variant.OnHand > variant.Reserved)
-                        {
-                            <form class="card-action" method="post" asp-page="/Cart" asp-page-handler="Add" asp-route-lang="@language">
-                                <input type="hidden" name="variantId" value="@variant.Id">
-                                <button>@T("Add to cart", "ضيف للسلة")</button>
-                            </form>
+                            <p class="card-price">@T("Price coming soon", "السعر قريبًا")</p>
                         }
                         else
                         {
-                            <p class="card-action">@T("Out of stock", "نفدت الكمية")</p>
+                            <p class="card-price"><bdi>@((variant.Price / 100m).ToString("N2"))</bdi> @T("EGP", "ج.م.")</p>
+                            @if (variant.OnHand > variant.Reserved)
+                            {
+                                <form class="card-action" method="post" asp-page="/Cart" asp-page-handler="Add" asp-route-lang="@language">
+                                    <input type="hidden" name="variantId" value="@variant.Id">
+                                    <button>@T("Add to cart", "ضيف للسلة")</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <p class="card-action">@T("Out of stock", "نفدت الكمية")</p>
+                            }
                         }
-                      }
                     }
                 </div>
             </article>

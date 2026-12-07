@@ -94,7 +94,11 @@ try {
     if (!$cover) { throw 'Uploaded cover missing from the product page.' }
     curl.exe -fsS -o NUL "$BaseUrl$cover"
     if ($LASTEXITCODE -ne 0) { throw 'Uploaded cover could not be downloaded.' }
-    Confirm-Match $product '0\.00' 'placeholder price'
+    Confirm-Match $product '<p>Price coming soon</p>' 'unpriced product status'
+    $arabicListing = [Net.WebUtility]::HtmlDecode((Request-Store $guest '/products?q=QA%20chair&lang=ar-EG'))
+    Confirm-Match $arabicListing 'class="card-finish">فحمي</p>' 'Arabic card finish'
+    Confirm-Match $arabicListing 'class="card-price">السعر قريبًا</p>' 'Arabic card shows the unpriced status'
+    if ($arabicListing -match '<bdi>0\.00</bdi>') { throw 'The unpriced product card displays a zero price.' }
     Confirm-Match $product '<p>Charcoal</p>' 'new product finish'
     $productCard = [regex]::Matches($catalog, '(?s)<details class="order-card product-card".*?</details>') |
         Where-Object { $_.Value -match '<strong>QA chair</strong>' } | Select-Object -First 1

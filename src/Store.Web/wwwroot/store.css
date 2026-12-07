@@ -681,6 +681,12 @@ footer{
     align-items: start;
 }
 
+.collection .card-title { grid-row: 1; min-width: 0; }
+.collection .card-title h3 { line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.collection .card-finish { margin-block: .35rem .75rem; color: #4c6260; }
+.collection .card-description { grid-row: 2; }
+.collection .card-price { grid-row: 3; }
+
 .collection .card-action {
     grid-row: 4;
     justify-self: start;
