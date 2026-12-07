@@ -11,6 +11,8 @@ public sealed class CatalogInput
 {
     [Required, StringLength(120)] public string Name { get; set; } = "";
     [Required, StringLength(120)] public string ArabicName { get; set; } = "";
+    [StringLength(120)] public string? OptionName { get; set; }
+    [StringLength(120)] public string? ArabicOptionName { get; set; }
     [Required, StringLength(1000)] public string Description { get; set; } = "";
     [Required, StringLength(1000)] public string ArabicDescription { get; set; } = "";
     public IFormFile? Photo { get; set; }
@@ -39,7 +41,8 @@ public sealed class StaffCatalog(StoreDb db)
         {
             Category = new Category { Name = "Lyne" }, Name = input.Name.Trim(), ArabicName = input.ArabicName.Trim(),
             Description = input.Description.Trim(), ArabicDescription = input.ArabicDescription.Trim(), Slug = slug, Published = input.Published,
-            Variants = [new() { Sku = sku, Price = 0, OnHand = input.OpeningStock, Active = true }]
+            Variants = [new() { Sku = sku, Price = 0, OnHand = input.OpeningStock, Active = true,
+                OptionName = OptionalLabel(input.OptionName), ArabicOptionName = OptionalLabel(input.ArabicOptionName) }]
         };
         if (photoPath is not null)
             product.Images.Add(new() { Path = photoPath, Alt = product.Name });
@@ -58,12 +61,14 @@ public sealed class StaffCatalog(StoreDb db)
     }
 
     public async Task<bool> UpdateAsync(int id, long price, int stockDelta, bool published, string name,
-        string arabicName, string description, string arabicDescription, string? photoPath, string actor, CancellationToken ct)
+        string arabicName, string description, string arabicDescription, string? optionName, string? arabicOptionName,
+        string? photoPath, string actor, CancellationToken ct)
     {
         if (price is < 0 or > 1000000000 || string.IsNullOrWhiteSpace(name) || name.Length > 120
             || string.IsNullOrWhiteSpace(arabicName) || arabicName.Length > 120
             || string.IsNullOrWhiteSpace(description) || description.Length > 1000
-            || string.IsNullOrWhiteSpace(arabicDescription) || arabicDescription.Length > 1000)
+            || string.IsNullOrWhiteSpace(arabicDescription) || arabicDescription.Length > 1000
+            || optionName is { Length: > 120 } || arabicOptionName is { Length: > 120 })
             return false;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var variant = await db.Variants.AsNoTracking().SingleOrDefaultAsync(v => v.Id == id, ct);
@@ -71,7 +76,8 @@ public sealed class StaffCatalog(StoreDb db)
             return false;
         var updated = await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE "ProductVariants"
-            SET "Price" = {price}, "OnHand" = ("OnHand"::bigint + {stockDelta})::integer
+            SET "Price" = {price}, "OnHand" = ("OnHand"::bigint + {stockDelta})::integer,
+                "OptionName" = {OptionalLabel(optionName)}, "ArabicOptionName" = {OptionalLabel(arabicOptionName)}
             WHERE "Id" = {id} AND "OnHand"::bigint + {stockDelta} BETWEEN "Reserved" AND {int.MaxValue}
             """, ct);
         if (updated != 1)
@@ -116,6 +122,8 @@ public sealed class StaffCatalog(StoreDb db)
         await tx.CommitAsync(ct);
         return true;
     }
+
+    private static string? OptionalLabel(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private void Audit(string actor, string target, string action) =>
         db.AdminAuditLog.Add(new AdminAuditLog { ActorId = actor, Target = target, Action = action, CreatedAt = DateTimeOffset.UtcNow });

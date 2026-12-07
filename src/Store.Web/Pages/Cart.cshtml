@@ -21,7 +21,7 @@
             var product = variant.Product;
             var name = ar ? product.ArabicName : product.Name;
             var choice = LyneCollection.Choice(variant.Sku);
-            var option = choice?.Label(ar);
+            var option = LyneCollection.OptionLabel(variant, ar);
             var baseSeparator = name.LastIndexOf(" · ", StringComparison.Ordinal);
             if (option is not null && baseSeparator >= 0 && option.EndsWith(name[baseSeparator..], StringComparison.OrdinalIgnoreCase))
                 option = option[..^(name.Length - baseSeparator)];

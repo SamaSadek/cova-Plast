@@ -49,6 +49,10 @@
                 </div>
                 <div class="card-copy">
                     <h3><a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-lang="@language">@(ar ? product.ArabicName : product.Name)</a></h3>
+                    @if (product.Variants.Count == 1 && LyneCollection.OptionLabel(product.Variants[0], ar) is { } finish)
+                    {
+                        <p>@finish</p>
+                    }
                     <p>@(ar ? product.ArabicDescription : product.Description)</p>
                     @if (product.Variants.Count > 1)
                     {

@@ -23,6 +23,10 @@
     <a class="product-back" asp-page="/Products" asp-route-lang="@T("en-EG", "ar-EG")">@T("Products", "منتجاتنا")</a>
     <div>
         <h1>@ViewData["Title"]</h1>
+        @if (product.Variants.Count == 1 && selected is not null && LyneCollection.OptionLabel(selected, ar) is { } finish)
+        {
+            <p>@finish</p>
+        }
         <p class="page-copy">@(ar ? product.ArabicDescription : product.Description)</p>
         <p>@T("Delivery throughout Egypt. Cash on delivery.", "التوصيل لكل محافظات مصر. الدفع كاش عند الاستلام.")</p>
         @if (product.Variants.Count > 1)
@@ -32,7 +36,7 @@
                 {
                     <a asp-page="/Product" asp-route-slug="@product.Slug" asp-route-sku="@option.Sku" asp-route-lang="@T("en-EG", "ar-EG")"
                        aria-current="@(option.Id == selected?.Id ? "true" : null)">
-                        @(LyneCollection.Choice(option.Sku)?.Label(ar) ?? option.Sku)
+                        @(LyneCollection.OptionLabel(option, ar) ?? option.Sku)
                     </a>
                 }
             </nav>

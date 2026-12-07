@@ -59,9 +59,13 @@ public static class LyneCollection
     public static LyneProduct? FindBySku(string? sku) =>
         Products.FirstOrDefault(product => product.Choices.Any(choice => choice.Sku == sku));
 
+    public static string? OptionLabel(ProductVariant variant, bool arabic) =>
+        (arabic ? variant.ArabicOptionName ?? variant.OptionName : variant.OptionName ?? variant.ArabicOptionName)
+        ?? Choice(variant.Sku)?.Label(arabic);
+
     public static string ItemName(ProductVariant variant, bool arabic)
     {
         var name = arabic ? variant.Product.ArabicName : variant.Product.Name;
-        return Choice(variant.Sku) is { } choice ? $"{name} — {choice.Label(arabic)}" : name;
+        return OptionLabel(variant, arabic) is { } option ? $"{name} — {option}" : name;
     }
 }
