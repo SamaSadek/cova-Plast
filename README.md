@@ -27,7 +27,7 @@ For the Windows preview, open Docker Desktop and run `powershell -NoProfile -Fil
 
 | Field | Format |
 | --- | --- |
-| Staff username | Use the same full email entered on **Add admin**, for example `staff@example.invalid`. The preview owner uses the email supplied during setup. |
+| Staff sign-in | Use the username or email entered on **Add admin**, for example `store-staff` or `staff@example.invalid`. The preview owner uses the sign-in name supplied during setup. |
 | New staff password | 8–128 characters for the dashboard forms. Include uppercase and lowercase letters, a digit, and a symbol. Use a separate password per person. |
 | Product slug and SKU | Slug: 1–64 lowercase ASCII letters or digits separated by single hyphens, for example `lyne-chair-teal`. SKU: 1–64 uppercase ASCII letters, digits or hyphens, for example `LYNE-CHAIR-TEAL`. Each must be unique. They are set at creation. |
 | Product text and photo | Enter English and Arabic names up to 120 characters each and descriptions up to 1,000 each. A photo is optional. Upload a JPEG, PNG, or WebP up to 10 MB and 16 megapixels. Select Replace product photo to update the cover later. |

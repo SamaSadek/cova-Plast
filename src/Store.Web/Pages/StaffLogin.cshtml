@@ -5,7 +5,7 @@
     <h1>Staff sign-in</h1>
     <form method="post" class="fields">
         <div asp-validation-summary="All" role="alert"></div>
-        <label asp-for="Username"></label><input asp-for="Username" autocomplete="username" required>
+        <label asp-for="Username">Username or email</label><input asp-for="Username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label asp-for="Password"></label><input asp-for="Password" type="password" autocomplete="current-password" required>
         <button>Sign in</button>
     </form>

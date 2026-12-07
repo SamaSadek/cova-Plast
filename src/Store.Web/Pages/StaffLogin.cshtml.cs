@@ -13,7 +13,7 @@ public sealed class StaffLoginModel(SignInManager<IdentityUser> signIn) : PageMo
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (ModelState.IsValid && (await signIn.PasswordSignInAsync(Username, Password, false, true)).Succeeded)
+        if (ModelState.IsValid && (await signIn.PasswordSignInAsync(Username.Trim(), Password, false, true)).Succeeded)
             return RedirectToPage("/Index", new { area = "Admin" });
 
         ModelState.AddModelError("", "Sign-in failed.");
