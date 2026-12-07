@@ -17,6 +17,8 @@ public static class LyneCatalogSeeder
         foreach (var entry in LyneCollection.Products)
         {
             var product = await db.Products.SingleOrDefaultAsync(p => p.Slug == entry.Slug);
+            if (product?.DeletedAt is not null)
+                continue;
             if (product is null)
             {
                 product = new Product

@@ -42,6 +42,11 @@
                 <label class="check"><input type="checkbox" name="published" value="true" checked="@variant.Product.Published"> Published</label>
                 <div><button>Save product</button></div>
             </form>
+            <form method="post" asp-page-handler="Delete" class="order-body"
+                  onsubmit="return confirm('Delete this product and all its options from the catalog? Existing orders will be kept.')">
+                <input type="hidden" name="productId" value="@variant.ProductId">
+                <button type="submit" class="danger">Delete product</button>
+            </form>
         </details>
     }
 </div>

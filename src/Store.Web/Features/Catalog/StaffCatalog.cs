@@ -21,8 +21,8 @@ public sealed class CatalogInput
 public sealed class StaffCatalog(StoreDb db)
 {
     public Task<List<ProductVariant>> ReadAsync(CancellationToken ct) =>
-        db.Variants.AsNoTracking().Where(v => v.Active ||
-                (v.Sku != LyneCollection.RetiredNavyChair && v.Sku != LyneCollection.RetiredCharcoalChair))
+        db.Variants.AsNoTracking().Where(v => v.Product.DeletedAt == null && (v.Active ||
+                (v.Sku != LyneCollection.RetiredNavyChair && v.Sku != LyneCollection.RetiredCharcoalChair)))
             .Include(v => v.Product).ThenInclude(p => p.Images)
             .OrderBy(v => v.Sku).Take(100).ToListAsync(ct);
 
@@ -68,12 +68,14 @@ public sealed class StaffCatalog(StoreDb db)
             """, ct);
         if (updated != 1)
             return false;
-        await db.Products.Where(p => p.Id == variant.ProductId).ExecuteUpdateAsync(p => p
+        var productUpdated = await db.Products.Where(p => p.Id == variant.ProductId && p.DeletedAt == null).ExecuteUpdateAsync(p => p
             .SetProperty(x => x.Published, published)
             .SetProperty(x => x.Name, name.Trim())
             .SetProperty(x => x.ArabicName, arabicName.Trim())
             .SetProperty(x => x.Description, description.Trim())
             .SetProperty(x => x.ArabicDescription, arabicDescription.Trim()), ct);
+        if (productUpdated != 1)
+            return false;
         if (photoPath is not null)
         {
             await db.Set<ProductImage>().Where(image => image.ProductId == variant.ProductId
@@ -86,6 +88,27 @@ public sealed class StaffCatalog(StoreDb db)
         return true;
     }
 
-    private void Audit(string actor, string sku, string action) =>
-        db.AdminAuditLog.Add(new AdminAuditLog { ActorId = actor, Target = sku, Action = action, CreatedAt = DateTimeOffset.UtcNow });
+    public async Task<bool> DeleteAsync(int id, string actor, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var product = db.Products.Where(p => p.Id == id && p.DeletedAt == null);
+        var slug = await product.Select(p => p.Slug).SingleOrDefaultAsync(ct);
+        if (slug is null)
+            return false;
+
+        // Keep variants available for inventory operations on existing orders.
+        var deleted = await product.ExecuteUpdateAsync(p => p
+            .SetProperty(x => x.Published, false)
+            .SetProperty(x => x.DeletedAt, DateTimeOffset.UtcNow), ct);
+        if (deleted != 1)
+            return false;
+
+        Audit(actor, slug, "Delete product");
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
+    private void Audit(string actor, string target, string action) =>
+        db.AdminAuditLog.Add(new AdminAuditLog { ActorId = actor, Target = target, Action = action, CreatedAt = DateTimeOffset.UtcNow });
 }
