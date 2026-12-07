@@ -158,6 +158,24 @@ public sealed class CheckoutTests
             Assert.Equal(0, previewQuote.Subtotal);
             var testOrder = await preview.PlaceAsync(previewCart, input, preview.Confirm(previewCart, input, previewQuote), default);
             Assert.Equal(10000L, testOrder.Order?.Total);
+
+            await using var catalogDb = new StoreDb(options);
+            var staleCart = Guid.NewGuid();
+            catalogDb.Carts.Add(new() { Id = staleCart, ExpiresAt = DateTimeOffset.UtcNow.AddDays(1),
+                Items = [new() { VariantId = variant.Id, Quantity = 1 }] });
+            await catalogDb.SaveChangesAsync();
+            var staffCatalog = new StaffCatalog(catalogDb);
+            Assert.True(await staffCatalog.DeleteAsync(variant.ProductId, "test-staff", default));
+            Assert.False(await staffCatalog.DeleteAsync(variant.ProductId, "test-staff", default));
+            Assert.False(await staffCatalog.UpdateAsync(variant.Id, 650000, 2, true,
+                "Test product", "اختبار", "Description", "وصف", null, "test-staff", default));
+            Assert.Empty(await staffCatalog.ReadAsync(default));
+            Assert.Null(await new CatalogService(catalogDb).FindAsync("test", default));
+            Assert.Empty((await new CartService(catalogDb, protection).ReadAsync(staleCart, default))!.Items);
+            Assert.Equal(1, await catalogDb.AdminAuditLog.CountAsync(x => x.Action == "Delete product"));
+            Assert.Equal(1, await catalogDb.Variants.Select(v => v.OnHand).SingleAsync());
+            Assert.True(await new StaffOrders(catalogDb).TransitionAsync(testOrder.Order!.Id, OrderStatus.Cancelled, "test-staff", default));
+            Assert.Equal(0, await catalogDb.Variants.Select(v => v.Reserved).SingleAsync());
         }
         finally
         {

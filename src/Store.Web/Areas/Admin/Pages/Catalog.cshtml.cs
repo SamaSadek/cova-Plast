@@ -54,6 +54,14 @@ public sealed class CatalogModel(StaffCatalog catalog, ProductPhotos photos) : P
         return Page();
     }
 
+    public async Task<IActionResult> OnPostDeleteAsync(int productId, CancellationToken ct)
+    {
+        Notice = await catalog.DeleteAsync(productId, Actor, ct)
+            ? "Product deleted. Existing orders were kept."
+            : "This product is no longer in the catalog.";
+        return RedirectToPage();
+    }
+
     private async Task<string?> SavePhotoAsync(IFormFile? photo, CancellationToken ct)
     {
         if (photo is null || !ModelState.IsValid)

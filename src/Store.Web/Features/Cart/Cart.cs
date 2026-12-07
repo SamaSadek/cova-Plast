@@ -45,7 +45,7 @@ public sealed class CartService(StoreDb db, IDataProtectionProvider protection, 
     }
 
     public Task<GuestCart?> ReadAsync(Guid id, CancellationToken ct) =>
-        db.Carts.AsNoTracking().Include(c => c.Items.OrderBy(i => i.VariantId))
+        db.Carts.AsNoTracking().Include(c => c.Items.Where(i => i.Variant.Product.DeletedAt == null).OrderBy(i => i.VariantId))
             .ThenInclude(i => i.Variant).ThenInclude(v => v.Product).ThenInclude(p => p.Images)
             .SingleOrDefaultAsync(c => c.Id == id && c.ExpiresAt > DateTimeOffset.UtcNow, ct);
 

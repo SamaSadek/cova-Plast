@@ -20,6 +20,7 @@ public sealed class Product
     public string Description { get; set; } = "";
     public string ArabicDescription { get; set; } = "";
     public bool Published { get; set; }
+    public DateTimeOffset? DeletedAt { get; set; }
     public List<ProductVariant> Variants { get; set; } = [];
     public List<ProductImage> Images { get; set; } = [];
 }
