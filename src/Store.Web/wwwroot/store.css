@@ -345,6 +345,7 @@ nav a:hover{
 }
 
 .cart-line-total { margin-block-end: .15rem; }
+.cart-option { margin-block: -.35rem .65rem; font-size: .9rem; }
 .cart-unit-price { font-size: .875rem; }
 
 .cart-actions {
@@ -816,7 +817,11 @@ footer{
 .language-toggle .selected { background: var(--ink); color: white; }
 .site-footer { align-items: start; flex-wrap: wrap; gap: 2rem; padding-block: 2.5rem; }
 .site-footer nav { display: grid; gap: .65rem; align-items: start; }
+.site-footer .footer-heading { margin: 0 0 .2rem; color: #4c6260; font-size: .75rem; font-weight: 750; text-transform: uppercase; }
+.site-footer nav a { justify-self: start; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .site-footer .brand-logo { margin-block-end: .8rem; }
+.cart-link { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.cart-count { min-inline-size: 1.5rem; padding: .12rem .3rem; border-radius: 1rem; background: var(--ink); color: white; text-align: center; font-size: .78rem; line-height: 1.25; }
 .policy h1 { margin-block-end: 1rem; }
 .policy h2 { font-size: 1.55rem; margin-block: 2rem .5rem; }
 

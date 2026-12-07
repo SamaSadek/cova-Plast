@@ -26,7 +26,7 @@
             @if (User.IsInRole("Owner"))
             {
                 <a asp-page="/Shipping" aria-current="@Active("/Shipping")">Delivery settings</a>
-                <environment include="Development"><a asp-page="/Team" aria-current="@Active("/Team")">Add admin</a></environment>
+                <a asp-page="/Team" aria-current="@Active("/Team")">Add admin</a>
             }
             <a asp-page="/Profile" aria-current="@Active("/Profile")">Edit profile</a>
         </nav>

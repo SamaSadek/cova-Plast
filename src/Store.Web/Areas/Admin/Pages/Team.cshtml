@@ -3,12 +3,13 @@
 @{ ViewData["Title"] = "Add admin"; }
 <section class="wrap narrow">
     <h1>Add admin</h1>
-    <p>Add a staff account for this local preview.</p>
+    <p>Create a staff account. They’ll use their email address to sign in.</p>
     @if (Model.Created) { <p role="status">Staff account created.</p> }
     <form method="post" class="fields">
         <div asp-validation-summary="All" role="alert"></div>
         <label asp-for="Email"></label><input asp-for="Email" autocomplete="off" maxlength="254" required>
-        <label asp-for="Password">Temporary password</label><input asp-for="Password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+        <label asp-for="Password">Initial password</label><input asp-for="Password" type="password" autocomplete="new-password" minlength="14" maxlength="128" aria-describedby="password-hint" required>
+        <small id="password-hint">Use at least 14 characters with uppercase and lowercase letters, a number and a symbol.</small>
         <button>Create staff account</button>
     </form>
 </section>

@@ -83,7 +83,7 @@ try {
 
     $catalog = Request-Store $owner '/Admin/Catalog'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Create' $catalog @{
-        'Input.Slug' = 'qa-chair'; 'Input.Sku' = 'QA-CHAIR'; 'Input.Name' = 'QA chair'; 'Input.ArabicName' = 'QA chair AR'
+        'Input.Name' = 'QA chair'; 'Input.ArabicName' = 'QA chair AR'
         'Input.Description' = 'Synthetic description'; 'Input.ArabicDescription' = 'Synthetic description AR'
         'Input.OpeningStock' = '2'; 'Input.Published' = 'true'
     } 'Input.Photo' (Join-Path $PSScriptRoot '../src/Store.Web/wwwroot/images/lyne-teal-front.webp')
@@ -94,7 +94,9 @@ try {
     curl.exe -fsS -o NUL "$BaseUrl$cover"
     if ($LASTEXITCODE -ne 0) { throw 'Uploaded cover could not be downloaded.' }
     Confirm-Match $product '0\.00' 'placeholder price'
-    $variant = Find-Field $product 'variantId'
+    $productCard = [regex]::Matches($catalog, '(?s)<details class="order-card product-card".*?</details>') |
+        Where-Object { $_.Value -match '<strong>QA chair</strong>' } | Select-Object -First 1
+    $variant = Find-Field $productCard.Value 'id'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Update' $catalog @{
         id = $variant; price = '250.50'; stockDelta = '1'; published = 'true'; name = 'Updated QA chair'
         arabicName = 'QA chair AR'; description = 'Updated description'; arabicDescription = 'Description AR'
@@ -131,12 +133,14 @@ try {
     Confirm-Match $cart 'Increase quantity' 'cart increment control'
     $cart = Submit-Store $guest '/Cart?handler=Update' $cart @{ variantId = $variant; quantity = '2' }
     Confirm-Match $cart '<output[^>]*>2</output>' 'cart quantity update'
+    Confirm-Match $cart 'class="cart-count" aria-hidden="true">2</span>' 'header counts total cart quantity'
     Confirm-Match $cart 'cart-line-total"><strong>501\.00 EGP' 'cart line total'
     Confirm-Match $cart '<dd><strong>501\.00 EGP' 'cart subtotal'
     $cart = Submit-Store $guest '/Cart?handler=Update' $cart @{ variantId = $variant; quantity = '1' }
     Confirm-Match $cart 'cart-line-total"><strong>250\.50 EGP' 'cart decrement total'
     $cart = Submit-Store $guest '/Cart?handler=Remove' $cart @{ variantId = $variant }
     Confirm-Match $cart 'Your cart is empty' 'cart remove'
+    Confirm-Match $cart 'class="cart-count" aria-hidden="true">0</span>' 'header count resets after removing the last item'
     $product = Request-Store $guest '/products/qa-chair'
     $cart = Submit-Store $guest '/Cart?handler=Add' $product @{ variantId = $variant; quantity = '2' }
     $checkout = Request-Store $guest '/Checkout'

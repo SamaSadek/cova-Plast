@@ -49,6 +49,20 @@ public sealed class CartService(StoreDb db, IDataProtectionProvider protection, 
             .ThenInclude(i => i.Variant).ThenInclude(v => v.Product).ThenInclude(p => p.Images)
             .SingleOrDefaultAsync(c => c.Id == id && c.ExpiresAt > DateTimeOffset.UtcNow, ct);
 
+    public async Task<long?> CountAsync(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            return await db.Carts.Where(c => c.Id == id && c.ExpiresAt > DateTimeOffset.UtcNow)
+                .SelectMany(c => c.Items).Where(i => i.Variant.Product.DeletedAt == null)
+                .SumAsync(i => (long)i.Quantity, ct);
+        }
+        catch (Exception error) when (error is Npgsql.NpgsqlException or TimeoutException)
+        {
+            return null;
+        }
+    }
+
     public async Task<bool> UpdateAsync(HttpContext context, int variantId, int quantity, CancellationToken ct, bool add = false)
     {
         if (quantity is < 0 or > MaxQuantity)

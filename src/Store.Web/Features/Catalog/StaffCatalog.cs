@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Store.Web.Data;
 using Store.Web.Features.Orders;
 
@@ -7,8 +9,6 @@ namespace Store.Web.Features.Catalog;
 
 public sealed class CatalogInput
 {
-    [Required, StringLength(64), RegularExpression("[a-z0-9]+(?:-[a-z0-9]+)*")] public string Slug { get; set; } = "";
-    [Required, StringLength(64), RegularExpression("[A-Z0-9-]+")] public string Sku { get; set; } = "";
     [Required, StringLength(120)] public string Name { get; set; } = "";
     [Required, StringLength(120)] public string ArabicName { get; set; } = "";
     [Required, StringLength(1000)] public string Description { get; set; } = "";
@@ -26,26 +26,34 @@ public sealed class StaffCatalog(StoreDb db)
             .Include(v => v.Product).ThenInclude(p => p.Images)
             .OrderBy(v => v.Sku).Take(100).ToListAsync(ct);
 
-    public async Task<bool> CreateAsync(CatalogInput input, string? photoPath, string actor, CancellationToken ct)
+    public async Task CreateAsync(CatalogInput input, string? photoPath, string actor, CancellationToken ct)
     {
+        var code = Guid.NewGuid().ToString("N");
+        var sku = $"CP-{code.ToUpperInvariant()}";
+        var slug = Regex.Replace(input.Name.ToLowerInvariant(), @"[^\p{L}\p{Nd}]+", "-").Trim('-');
+        slug = slug.Length > 50 ? slug[..50].TrimEnd('-') : slug;
+        if (slug.Length == 0)
+            slug = "product";
+
         var product = new Product
         {
-            Category = new Category { Name = "Lyne" }, Name = input.Name, ArabicName = input.ArabicName,
-            Description = input.Description, ArabicDescription = input.ArabicDescription, Slug = input.Slug, Published = input.Published,
-            Variants = [new() { Sku = input.Sku, Price = 0, OnHand = input.OpeningStock, Active = true }]
+            Category = new Category { Name = "Lyne" }, Name = input.Name.Trim(), ArabicName = input.ArabicName.Trim(),
+            Description = input.Description.Trim(), ArabicDescription = input.ArabicDescription.Trim(), Slug = slug, Published = input.Published,
+            Variants = [new() { Sku = sku, Price = 0, OnHand = input.OpeningStock, Active = true }]
         };
         if (photoPath is not null)
-            product.Images.Add(new() { Path = photoPath, Alt = input.Name });
+            product.Images.Add(new() { Path = photoPath, Alt = product.Name });
         db.Products.Add(product);
-        Audit(actor, input.Sku, $"Create SKU · placeholder price · opening stock {input.OpeningStock}");
+        Audit(actor, sku, $"Create product · placeholder price · opening stock {input.OpeningStock}");
         try
         {
             await db.SaveChangesAsync(ct);
-            return true;
         }
-        catch (DbUpdateException error) when (error.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Products_Slug" })
         {
-            return false;
+            product.Slug = $"{slug}-{code[..12]}";
+            await db.SaveChangesAsync(ct);
         }
     }
 

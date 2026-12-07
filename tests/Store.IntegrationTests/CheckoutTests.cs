@@ -176,6 +176,17 @@ public sealed class CheckoutTests
             Assert.Equal(1, await catalogDb.Variants.Select(v => v.OnHand).SingleAsync());
             Assert.True(await new StaffOrders(catalogDb).TransitionAsync(testOrder.Order!.Id, OrderStatus.Cancelled, "test-staff", default));
             Assert.Equal(0, await catalogDb.Variants.Select(v => v.Reserved).SingleAsync());
+            Assert.Equal(0, await new CartService(catalogDb, protection).CountAsync(staleCart, default));
+
+            var productInput = new CatalogInput { Name = "New Chair!", ArabicName = "كرسي", Description = "Description",
+                ArabicDescription = "وصف", Published = true };
+            await staffCatalog.CreateAsync(productInput, null, "test-staff", default);
+            await staffCatalog.CreateAsync(productInput, null, "test-staff", default);
+            var newProducts = await staffCatalog.ReadAsync(default);
+            Assert.Equal(2, newProducts.Count);
+            Assert.Contains(newProducts, v => v.Product.Slug == "new-chair");
+            Assert.All(newProducts, v => Assert.StartsWith("new-chair", v.Product.Slug));
+            Assert.Equal(2, newProducts.Select(v => v.Sku).Distinct().Count());
         }
         finally
         {
