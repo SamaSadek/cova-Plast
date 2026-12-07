@@ -168,7 +168,7 @@ public sealed class CheckoutTests
             Assert.True(await staffCatalog.DeleteAsync(variant.ProductId, "test-staff", default));
             Assert.False(await staffCatalog.DeleteAsync(variant.ProductId, "test-staff", default));
             Assert.False(await staffCatalog.UpdateAsync(variant.Id, 650000, 2, true,
-                "Test product", "اختبار", "Description", "وصف", null, "test-staff", default));
+                "Test product", "اختبار", "Description", "وصف", null, null, null, "test-staff", default));
             Assert.Empty(await staffCatalog.ReadAsync(default));
             Assert.Null(await new CatalogService(catalogDb).FindAsync("test", default));
             Assert.Empty((await new CartService(catalogDb, protection).ReadAsync(staleCart, default))!.Items);
@@ -179,7 +179,7 @@ public sealed class CheckoutTests
             Assert.Equal(0, await new CartService(catalogDb, protection).CountAsync(staleCart, default));
 
             var productInput = new CatalogInput { Name = "New Chair!", ArabicName = "كرسي", Description = "Description",
-                ArabicDescription = "وصف", Published = true };
+                ArabicDescription = "وصف", Published = true, OptionName = " Charcoal ", ArabicOptionName = "فحمي" };
             await staffCatalog.CreateAsync(productInput, null, "test-staff", default);
             await staffCatalog.CreateAsync(productInput, null, "test-staff", default);
             var newProducts = await staffCatalog.ReadAsync(default);
@@ -187,6 +187,14 @@ public sealed class CheckoutTests
             Assert.Contains(newProducts, v => v.Product.Slug == "new-chair");
             Assert.All(newProducts, v => Assert.StartsWith("new-chair", v.Product.Slug));
             Assert.Equal(2, newProducts.Select(v => v.Sku).Distinct().Count());
+            Assert.All(newProducts, v => Assert.Equal("Charcoal", LyneCollection.OptionLabel(v, false)));
+            Assert.All(newProducts, v => Assert.Equal("فحمي", LyneCollection.OptionLabel(v, true)));
+            Assert.Equal(2, (await new CatalogService(catalogDb).BrowseAsync("charcoal", 1, default)).Count);
+            var newVariant = newProducts[0];
+            Assert.True(await staffCatalog.UpdateAsync(newVariant.Id, 650000, 2, true,
+                "New Chair!", "كرسي", "Description", "وصف", "Matte grey", null, null, "test-staff", default));
+            var renamedVariant = (await staffCatalog.ReadAsync(default)).Single(v => v.Id == newVariant.Id);
+            Assert.Equal("New Chair! — Matte grey", LyneCollection.ItemName(renamedVariant, false));
         }
         finally
         {

@@ -84,6 +84,7 @@ try {
     $catalog = Request-Store $owner '/Admin/Catalog'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Create' $catalog @{
         'Input.Name' = 'QA chair'; 'Input.ArabicName' = 'QA chair AR'
+        'Input.OptionName' = 'Charcoal'; 'Input.ArabicOptionName' = 'فحمي'
         'Input.Description' = 'Synthetic description'; 'Input.ArabicDescription' = 'Synthetic description AR'
         'Input.OpeningStock' = '2'; 'Input.Published' = 'true'
     } 'Input.Photo' (Join-Path $PSScriptRoot '../src/Store.Web/wwwroot/images/lyne-teal-front.webp')
@@ -94,11 +95,13 @@ try {
     curl.exe -fsS -o NUL "$BaseUrl$cover"
     if ($LASTEXITCODE -ne 0) { throw 'Uploaded cover could not be downloaded.' }
     Confirm-Match $product '0\.00' 'placeholder price'
+    Confirm-Match $product '<p>Charcoal</p>' 'new product finish'
     $productCard = [regex]::Matches($catalog, '(?s)<details class="order-card product-card".*?</details>') |
         Where-Object { $_.Value -match '<strong>QA chair</strong>' } | Select-Object -First 1
     $variant = Find-Field $productCard.Value 'id'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Update' $catalog @{
         id = $variant; price = '250.50'; stockDelta = '1'; published = 'true'; name = 'Updated QA chair'
+        optionName = 'Matte charcoal'; arabicOptionName = 'فحمي مطفي'
         arabicName = 'QA chair AR'; description = 'Updated description'; arabicDescription = 'Description AR'
     } 'photo' (Join-Path $PSScriptRoot '../src/Store.Web/wwwroot/images/lyne-teal-rear.webp')
     Confirm-Match $catalog 'Product updated' 'save catalog edits'
@@ -129,6 +132,7 @@ try {
 
     $cart = Submit-Store $guest '/Cart?handler=Add' $product @{ variantId = $variant }
     Confirm-Match $cart 'Updated QA chair' 'cart add'
+    Confirm-Match $cart 'class="cart-option">Matte charcoal</p>' 'cart shows the edited finish'
     Confirm-Match $cart ([regex]::Escape($replacement)) 'cart product photo'
     Confirm-Match $cart 'Increase quantity' 'cart increment control'
     $cart = Submit-Store $guest '/Cart?handler=Update' $cart @{ variantId = $variant; quantity = '2' }

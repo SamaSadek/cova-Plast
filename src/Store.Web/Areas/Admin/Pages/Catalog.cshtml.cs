@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -33,14 +34,16 @@ public sealed class CatalogModel(StaffCatalog catalog, ProductPhotos photos) : P
     }
 
     public async Task<IActionResult> OnPostUpdateAsync(int id, string? price, int stockDelta, bool published,
-        string name, string arabicName, string description, string arabicDescription, IFormFile? photo, CancellationToken ct)
+        string name, string arabicName, string description, string arabicDescription,
+        [StringLength(120)] string? optionName, [StringLength(120)] string? arabicOptionName, IFormFile? photo, CancellationToken ct)
     {
         var validPrice = EgpAmount.TryParse(price, out var minorUnits);
         if (!validPrice)
             ModelState.AddModelError("", EgpAmount.ValidationMessage);
         var photoPath = await SavePhotoAsync(photo, ct);
         if (ModelState.IsValid && validPrice
-            && await catalog.UpdateAsync(id, minorUnits, stockDelta, published, name, arabicName, description, arabicDescription, photoPath, Actor, ct))
+            && await catalog.UpdateAsync(id, minorUnits, stockDelta, published, name, arabicName, description, arabicDescription,
+                optionName, arabicOptionName, photoPath, Actor, ct))
         {
             Notice = "Product updated.";
             return RedirectToPage();

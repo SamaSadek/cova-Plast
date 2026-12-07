@@ -359,8 +359,14 @@ namespace Store.Web.Data.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ArabicOptionName")
+                        .HasColumnType("text");
+
                     b.Property<int>("OnHand")
                         .HasColumnType("integer");
+
+                    b.Property<string>("OptionName")
+                        .HasColumnType("text");
 
                     b.Property<long>("Price")
                         .HasColumnType("bigint");

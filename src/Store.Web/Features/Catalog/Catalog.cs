@@ -31,6 +31,8 @@ public sealed class ProductVariant
     public int ProductId { get; set; }
     public Product Product { get; set; } = null!;
     public string Sku { get; set; } = "";
+    public string? OptionName { get; set; }
+    public string? ArabicOptionName { get; set; }
     public long Price { get; set; }
     public int OnHand { get; set; }
     public int Reserved { get; set; }
@@ -64,7 +66,9 @@ public sealed class CatalogService(StoreDb db)
                 .Where(choice => choice.Name.Contains(term, StringComparison.OrdinalIgnoreCase) || choice.ArabicName.Contains(term))
                 .Select(choice => choice.Sku).ToArray();
             query = query.Where(p => p.Name.ToLower().Contains(term) || p.ArabicName.Contains(term)
-                || p.Variants.Any(v => v.Active && matchingSkus.Contains(v.Sku)));
+                || p.Variants.Any(v => v.Active && (matchingSkus.Contains(v.Sku)
+                    || (v.OptionName != null && v.OptionName.ToLower().Contains(term))
+                    || (v.ArabicOptionName != null && v.ArabicOptionName.ToLower().Contains(term)))));
         }
         return query.OrderBy(p => p.Id).Skip((Math.Clamp(page, 1, 10000) - 1) * PageSize)
             .Take(PageSize + 1).Include(p => p.Images)
