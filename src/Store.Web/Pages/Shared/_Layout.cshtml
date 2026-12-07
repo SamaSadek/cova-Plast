@@ -57,13 +57,15 @@
 </head>
 <body>
 <a class="skip" href="#main">@T("Skip to content", "انتقل إلى المحتوى")</a>
-<header class="site-header">
-    <a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a>
-    <nav aria-label="@T("Main navigation", "التنقل الرئيسي")">
+<header class="site-header" data-site-header>
+    <a asp-area="" asp-page="/Index" asp-route-lang="@language" class="site-brand"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a>
+    <nav id="site-navigation" class="site-nav" aria-label="@T("Main navigation", "التنقل الرئيسي")">
         <a asp-area="" asp-page="/Index" asp-route-lang="@language">@T("Home", "الرئيسية")</a>
         <a asp-area="" asp-page="/Products" asp-route-lang="@language">@T("Products", "منتجاتنا")</a>
         <a asp-area="" asp-page="/About" asp-route-lang="@language">@T("About Us", "عن كوفا")</a>
         <a asp-area="" asp-page="/Contact" asp-route-lang="@language">@T("Contact Us", "كلمنا")</a>
+    </nav>
+    <div class="site-header-actions">
         <a asp-area="" asp-page="/Cart" asp-route-lang="@language" class="cart-link"
            aria-label="@(cartCount is { } count ? T($"Cart ({count})", $"السلة ({count})") : null)">
             @T("Cart", "السلة")
@@ -80,7 +82,11 @@
             <button type="submit" class="language language-toggle" role="switch" aria-checked="@(ar ? "true" : "false")" aria-label="@T("Arabic language", "اللغة العربية")" name="language" value="@T("ar-EG", "en-EG")" dir="ltr"><span lang="en" class="@(ar ? "" : "selected")">EN</span><span lang="ar" class="@(ar ? "selected" : "")">عربي</span></button>
         </form>
         }
-    </nav>
+        <button type="button" class="site-menu-toggle" aria-label="@T("Menu", "القائمة")"
+                aria-expanded="false" aria-controls="site-navigation" data-site-menu-toggle>
+            <span aria-hidden="true"></span>
+        </button>
+    </div>
 </header>
 <main id="main">@RenderBody()</main>
 <footer class="site-footer">
