@@ -21,14 +21,13 @@ public sealed class CatalogModel(StaffCatalog catalog, ProductPhotos photos) : P
     {
         Input = input;
         var photoPath = await SavePhotoAsync(input.Photo, ct);
-        if (ModelState.IsValid && await catalog.CreateAsync(Input, photoPath, Actor, ct))
+        if (ModelState.IsValid)
         {
+            await catalog.CreateAsync(Input, photoPath, Actor, ct);
             Notice = "Product created.";
             return RedirectToPage();
         }
         photos.Discard(photoPath);
-        if (ModelState.IsValid)
-            ModelState.AddModelError("", "The SKU and URL slug must be unique.");
         await OnGetAsync(ct);
         return Page();
     }

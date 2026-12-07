@@ -1,5 +1,7 @@
 @using Microsoft.AspNetCore.Localization
+@using Store.Web.Features.Cart
 @using Store.Web.Features.Catalog
+@inject CartService Carts
 @inject StoreSearch Search
 @{
     var culture = Context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture ?? CultureInfo.CurrentUICulture;
@@ -7,6 +9,13 @@
     string T(string en, string arabic) => ar ? arabic : en;
     var language = T("en-EG", "ar-EG");
     var request = Context.Request;
+    long? cartCount = 0;
+    Context.Response.Headers.Append("Vary", "Cookie");
+    if (Carts.Owner(Context) is { } cartId)
+    {
+        Context.Response.Headers.CacheControl = "private, no-store";
+        cartCount = await Carts.CountAsync(cartId, Context.RequestAborted);
+    }
     var path = request.Path.Value?.ToLowerInvariant() ?? "/";
     if (path == "/index") path = "/";
     var publicPage = StoreSearch.IsPublic(path);
@@ -54,7 +63,11 @@
         <a asp-area="" asp-page="/Products" asp-route-lang="@language">@T("Products", "منتجاتنا")</a>
         <a asp-area="" asp-page="/About" asp-route-lang="@language">@T("About Us", "عن كوفا")</a>
         <a asp-area="" asp-page="/Contact" asp-route-lang="@language">@T("Contact Us", "كلمنا")</a>
-        <a asp-area="" asp-page="/Cart" asp-route-lang="@language">@T("Cart", "السلة")</a>
+        <a asp-area="" asp-page="/Cart" asp-route-lang="@language" class="cart-link"
+           aria-label="@(cartCount is { } count ? T($"Cart ({count})", $"السلة ({count})") : null)">
+            @T("Cart", "السلة")
+            @if (cartCount is not null) { <span class="cart-count" aria-hidden="true">@cartCount</span> }
+        </a>
         @if (ViewData["CheckoutLanguageForm"] is true)
         {
             <button type="submit" form="checkout-form" formnovalidate class="language language-toggle" role="switch" aria-checked="@(ar ? "true" : "false")" aria-label="@T("Arabic language", "اللغة العربية")" name="language" value="@T("ar-EG", "en-EG")" dir="ltr"><span lang="en" class="@(ar ? "" : "selected")">EN</span><span lang="ar" class="@(ar ? "selected" : "")">عربي</span></button>
@@ -72,14 +85,14 @@
 <footer class="site-footer">
     <div><a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a><span>@T("Egypt · EGP", "مصر · جنيه مصري")</span></div>
     <nav aria-label="@T("Browse", "تصفح")">
-        <strong>@T("Browse", "تصفح")</strong>
+        <h2 class="footer-heading">@T("Browse", "تصفح")</h2>
         <a asp-area="" asp-page="/Index" asp-route-lang="@language">@T("Home", "الرئيسية")</a>
         <a asp-area="" asp-page="/Products" asp-route-lang="@language">@T("Products", "المتجر")</a>
         <a asp-area="" asp-page="/About" asp-route-lang="@language">@T("About Us", "إحنا مين")</a>
         <a asp-area="" asp-page="/Contact" asp-route-lang="@language">@T("Contact Us", "كلمنا")</a>
     </nav>
     <nav aria-label="@T("Legal", "قانوني")">
-        <strong>@T("Legal", "قانوني")</strong>
+        <h2 class="footer-heading">@T("Legal", "قانوني")</h2>
         <a asp-area="" asp-page="/Terms" asp-route-lang="@language">@T("Terms and conditions", "الشروط والأحكام")</a>
         <a asp-area="" asp-page="/Privacy" asp-route-lang="@language">@T("Privacy policy", "سياسة الخصوصية")</a>
     </nav>

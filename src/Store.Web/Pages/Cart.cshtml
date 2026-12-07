@@ -6,10 +6,11 @@
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string en, string arabic) => ar ? arabic : en;
     string Money(long amount) => $"{amount / 100m:N2} {T("EGP", "ج.م.")}";
+    var itemCount = Model.Cart?.Items.Sum(line => (long)line.Quantity) ?? 0;
     ViewData["Title"] = T("Your cart", "سلتك");
 }
 <section class="wrap narrow">
-    <h1>@ViewData["Title"]</h1>
+    <h1>@ViewData["Title"] (@itemCount)</h1>
     @if (Model.Unavailable) { <p role="alert" class="notice">@T("That quantity is unavailable.", "هذه الكمية غير متاحة.")</p> }
     @if (Model.Cart is { Items.Count: > 0 } cart)
     {
@@ -18,8 +19,13 @@
         {
             var variant = line.Variant;
             var product = variant.Product;
-            var name = LyneCollection.ItemName(variant, ar);
+            var name = ar ? product.ArabicName : product.Name;
             var choice = LyneCollection.Choice(variant.Sku);
+            var option = choice?.Label(ar);
+            var baseSeparator = name.LastIndexOf(" · ", StringComparison.Ordinal);
+            if (option is not null && baseSeparator >= 0 && option.EndsWith(name[baseSeparator..], StringComparison.OrdinalIgnoreCase))
+                option = option[..^(name.Length - baseSeparator)];
+            var lineName = option is null ? name : $"{name} — {option}";
             var photo = choice is not null ? $"/images/lyne-{choice.Photo}-transparent.webp"
                 : (product.Images.FirstOrDefault(ProductPhotos.IsUpload)
                     ?? product.Images.OrderBy(image => image.SortOrder).FirstOrDefault())?.Path;
@@ -35,6 +41,7 @@
                 </div>
                 <div class="cart-item-copy">
                     <h3>@name</h3>
+                    @if (option is not null) { <p class="cart-option">@option</p> }
                     @if (unpriced)
                     {
                         <p>@T("Price coming soon", "السعر قريبًا")</p>
@@ -48,14 +55,14 @@
                         <form method="post" asp-page-handler="Update" class="cart-quantity" aria-label="@T("Quantity", "الكمية")">
                             <input type="hidden" name="variantId" value="@line.VariantId">
                             <button name="quantity" value="@(line.Quantity - 1)" disabled="@(line.Quantity <= 1)"
-                                    aria-label="@T($"Decrease quantity for {name}", $"قلل كمية {name}")">−</button>
+                                    aria-label="@T($"Decrease quantity for {lineName}", $"قلل كمية {lineName}")">−</button>
                             <output aria-label="@T("Quantity", "الكمية")">@line.Quantity</output>
                             <button name="quantity" value="@(line.Quantity + 1)" disabled="@(!canIncrease)"
-                                    aria-label="@T($"Increase quantity for {name}", $"زود كمية {name}")">+</button>
+                                    aria-label="@T($"Increase quantity for {lineName}", $"زود كمية {lineName}")">+</button>
                         </form>
                         <form method="post" asp-page-handler="Remove">
                             <input type="hidden" name="variantId" value="@line.VariantId">
-                            <button class="cart-remove" aria-label="@T($"Remove {name}", $"احذف {name}")">@T("Remove", "حذف")</button>
+                            <button class="cart-remove" aria-label="@T($"Remove {lineName}", $"احذف {lineName}")">@T("Remove", "حذف")</button>
                         </form>
                     </div>
                 </div>

@@ -21,7 +21,10 @@
                     { <img src="@choice.Gallery.First()" alt="" loading="lazy" width="64" height="64"> }
                     else if (variant.Product.Images.OrderBy(p => p.SortOrder).FirstOrDefault() is { } photo)
                     { <img src="@photo.Path" alt="" loading="lazy" width="64" height="64"> }
-                    <span><strong>@LyneCollection.ItemName(variant, false)</strong><small>@variant.Sku</small></span>
+                    <span>
+                        <strong>@variant.Product.Name</strong>
+                        @if (LyneCollection.Choice(variant.Sku) is { } option) { <small>@option.Label(false)</small> }
+                    </span>
                 </span>
                 <span class="status">@(variant.Product.Published ? "Published" : "Draft")</span>
                 <span class="order-total"><strong>@((variant.Price / 100m).ToString("N2")) EGP</strong><small>@(variant.OnHand - variant.Reserved) available</small></span>
@@ -54,8 +57,6 @@
     <h2>Add product</h2>
     <p class="muted">New products start at 0 EGP. You can set the selling price after creating the product.</p>
     <form method="post" asp-page-handler="Create" enctype="multipart/form-data" class="form-grid">
-        <label>URL slug <input asp-for="Input.Slug" required></label>
-        <label>SKU <input asp-for="Input.Sku" required></label>
         <label>English name <input asp-for="Input.Name" required></label>
         <label>Arabic name <input asp-for="Input.ArabicName" dir="rtl" required></label>
         <label>English description <textarea asp-for="Input.Description" required></textarea></label>

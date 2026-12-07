@@ -10,20 +10,14 @@ namespace Store.Web.Areas.Admin.Pages;
 
 [Authorize(Policy = "Owner")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class TeamModel(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, StoreDb db,
-    IWebHostEnvironment environment) : PageModel
+public sealed class TeamModel(UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, StoreDb db) : PageModel
 {
     [BindProperty, Required, EmailAddress, StringLength(254)] public string Email { get; set; } = "";
-    [BindProperty, Required, StringLength(128, MinimumLength = 8)] public string Password { get; set; } = "";
+    [BindProperty, Required, StringLength(128, MinimumLength = 14)] public string Password { get; set; } = "";
     [TempData] public bool Created { get; set; }
-
-    public IActionResult OnGet() => environment.IsDevelopment() ? Page() : NotFound();
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        if (!environment.IsDevelopment())
-            return NotFound();
-
         var password = Password;
         Password = "";
         ModelState.SetModelValue(nameof(Password), "", "");
@@ -48,7 +42,7 @@ public sealed class TeamModel(UserManager<IdentityUser> users, RoleManager<Ident
 
         db.AdminAuditLog.Add(new()
         {
-            ActorId = users.GetUserId(User)!, Target = account.Id, Action = "Create preview staff account",
+            ActorId = users.GetUserId(User)!, Target = account.Id, Action = "Create staff account",
             CreatedAt = DateTimeOffset.UtcNow
         });
         await db.SaveChangesAsync(ct);
