@@ -152,6 +152,10 @@ try {
     $product = Request-Store $guest '/products/qa-chair'
     $cart = Submit-Store $guest '/Cart?handler=Add' $product @{ variantId = $variant; quantity = '2' }
     $checkout = Request-Store $guest '/Checkout'
+    Confirm-Match $checkout '100\.00 EGP' 'delivery fee is shown before entering an address'
+    Confirm-Match $checkout '601\.00 EGP' 'initial total is shown before entering an address'
+    Confirm-Match $checkout 'Place order' 'checkout can be submitted directly'
+    if ($checkout -match '>Review order<') { throw 'Checkout still requires a separate review step.' }
     $address = @{
         'Input.Name' = 'QA Shopper'; 'Input.Phone' = '01000000000'; 'Input.Governorate' = 'Aswan'
         'Input.City' = 'QA Village'; 'Input.Address' = 'Synthetic QA delivery address'; 'Input.Country' = 'EG'
@@ -164,17 +168,17 @@ try {
     $checkout = Submit-Store $guest '/Checkout' $checkout $address
     Confirm-Match $checkout 'lang="en" dir="ltr"' 'checkout English switch'
     $address.Remove('language')
-    $quote = Submit-Store $guest '/Checkout' $checkout $address
-    Confirm-Match $quote '601\.00' 'initial quote includes one EGP 100 fee'
+    $address.Confirmation = Find-Field $checkout 'Confirmation'
     $shipping = Request-Store $owner '/Admin/Shipping'
     $shipping = Submit-Store $owner '/Admin/Shipping' $shipping @{ Fee = '125' }
     Confirm-Match $shipping 'Delivery fee saved' 'delivery fee edit'
-    $address.Confirmation = Find-Field $quote 'Confirmation'
-    $quote = Submit-Store $guest '/Checkout' $quote $address
+    $quote = Submit-Store $guest '/Checkout' $checkout $address
     Confirm-Match $quote 'updated quote' 'stale delivery requote'
     Confirm-Match $quote '626\.00' 'updated delivery total'
-    $address.Confirmation = Find-Field $quote 'Confirmation'
-    $confirmed = Submit-Store $guest '/Checkout' $quote $address
+    $freshCheckout = Request-Store $guest '/Checkout'
+    Confirm-Match $freshCheckout '626\.00' 'fresh checkout shows the new delivery total'
+    $address.Confirmation = Find-Field $freshCheckout 'Confirmation'
+    $confirmed = Submit-Store $guest '/Checkout' $freshCheckout $address
     $number = [regex]::Match($confirmed, 'CP-[A-F0-9]{20}').Value
     if (-not $number) { throw 'Private confirmation reference missing.' }
     Confirm-Match $confirmed '626\.00' 'order confirmation total'

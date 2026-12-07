@@ -7,7 +7,7 @@
     string T(string en, string arabic) => ar ? arabic : en;
     string Money(long value) => (value / 100m).ToString("N2", culture) + " " + T("EGP", "ج.م.");
     ViewData["Title"] = T("Checkout", "إتمام الطلب");
-    ViewData["CheckoutLanguageForm"] = Model.Enabled;
+    ViewData["CheckoutLanguageForm"] = Model.Quote is not null;
 }
 <section class="wrap narrow">
     <h1>@ViewData["Title"]</h1>
@@ -19,10 +19,19 @@
     {
         <p>@T("Checkout is currently unavailable.", "إتمام الطلب غير متاح حالياً.")</p>
     }
-    else
+    else if (Model.Quote is { } quote)
     {
         <form method="post" class="fields" id="checkout-form">
             <div asp-validation-summary="All" role="alert"></div>
+            @if (Model.ReviewAgain) { <p role="status">@T("Please review the updated quote before placing your order.", "راجع عرض السعر المحدّث قبل تأكيد الطلب.")</p> }
+            <ul>
+                @foreach (var line in quote.Lines) { <li>@line.Quantity × @(ar ? line.ArabicName : line.Name) · @Money(line.Total)</li> }
+            </ul>
+            <dl class="totals">
+                <dt>@T("Subtotal, tax included", "المجموع شامل الضريبة")</dt><dd>@Money(quote.Subtotal)</dd>
+                <dt>@T("Delivery", "التوصيل")</dt><dd>@Money(quote.ShippingFee)</dd>
+                <dt><strong>@T("Total", "الإجمالي")</strong></dt><dd><strong>@Money(quote.Total)</strong></dd>
+            </dl>
             <label asp-for="Input.Name">@T("Full name", "الاسم الكامل")</label>
             <input asp-for="Input.Name" autocomplete="name" maxlength="120" required>
             <label asp-for="Input.Email">@T("Email (optional)", "البريد الإلكتروني (اختياري)")</label>
@@ -37,21 +46,13 @@
             <input asp-for="Input.City" autocomplete="address-level2" maxlength="120" required>
             <label asp-for="Input.Address">@T("Delivery address", "عنوان التوصيل")</label>
             <textarea asp-for="Input.Address" autocomplete="street-address" maxlength="400" required></textarea>
-            @if (Model.Quote is { } quote)
-            {
-                @if (Model.ReviewAgain) { <p role="status">@T("Please review and confirm this updated quote.", "راجع عرض السعر المحدّث وأكّده.")</p> }
-                <ul>
-                    @foreach (var line in quote.Lines) { <li>@line.Quantity × @(ar ? line.ArabicName : line.Name) · @Money(line.Total)</li> }
-                </ul>
-                <dl class="totals">
-                    <dt>@T("Subtotal, tax included", "المجموع شامل الضريبة")</dt><dd>@Money(quote.Subtotal)</dd>
-                    <dt>@T("Delivery", "التوصيل")</dt><dd>@Money(quote.ShippingFee)</dd>
-                    <dt><strong>@T("Total", "الإجمالي")</strong></dt><dd><strong>@Money(quote.Total)</strong></dd>
-                </dl>
-                <input asp-for="Confirmation" type="hidden">
-                <button>@T("Place order • Cash on delivery", "تأكيد الطلب • الدفع كاش عند الاستلام")</button>
-            }
-            else { <button>@T("Review order", "راجع الطلب")</button> }
+            <input asp-for="Confirmation" type="hidden">
+            <button>@T("Place order • Cash on delivery", "تأكيد الطلب • الدفع كاش عند الاستلام")</button>
         </form>
+    }
+    else
+    {
+        <p>@T("There are no items ready to order.", "مفيش منتجات جاهزة للطلب.")</p>
+        <a asp-page="/Cart">@T("Back to cart", "ارجع للسلة")</a>
     }
 </section>

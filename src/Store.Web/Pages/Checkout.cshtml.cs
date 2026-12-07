@@ -15,6 +15,12 @@ public sealed class CheckoutModel(CartService carts, CheckoutService checkout) :
     public bool Enabled => checkout.Enabled;
     public bool ReviewAgain { get; private set; }
 
+    public async Task OnGetAsync(CancellationToken ct)
+    {
+        if (Enabled && carts.Owner(HttpContext) is { } owner)
+            SetQuote(owner, await checkout.QuoteAsync(owner, ct));
+    }
+
     public async Task<IActionResult> OnPostAsync(string? language, CancellationToken ct)
     {
         if (language is "en-EG" or "ar-EG")
@@ -22,15 +28,17 @@ public sealed class CheckoutModel(CartService carts, CheckoutService checkout) :
             LanguageModel.Remember(Response, language);
             HttpContext.Features.Set<IRequestCultureFeature>(new RequestCultureFeature(new RequestCulture(language), null));
             ModelState.Clear();
-            if (Enabled && Confirmation is not null && carts.Owner(HttpContext) is { } cart)
-            {
-                Quote = await checkout.QuoteAsync(cart, Input, ct);
-                ReviewAgain = Quote is not null;
-            }
+            await OnGetAsync(ct);
             return Page();
         }
-        if (!Enabled || !ModelState.IsValid || carts.Owner(HttpContext) is not { } owner)
+        if (!Enabled || carts.Owner(HttpContext) is not { } owner)
             return Page();
+
+        if (!ModelState.IsValid)
+        {
+            SetQuote(owner, await checkout.QuoteAsync(owner, ct));
+            return Page();
+        }
 
         if (!string.IsNullOrEmpty(Confirmation))
         {
@@ -44,20 +52,19 @@ public sealed class CheckoutModel(CartService carts, CheckoutService checkout) :
                     });
                 return RedirectToPage("/Order", new { number = order.Number });
             }
-            Quote = result.UpdatedQuote;
-            ReviewAgain = true;
+            SetQuote(owner, result.UpdatedQuote ?? await checkout.QuoteAsync(owner, ct));
         }
         else
-        {
-            Quote = await checkout.QuoteAsync(owner, Input, ct);
-        }
+            SetQuote(owner, await checkout.QuoteAsync(owner, ct));
 
-        ModelState.Remove(nameof(Confirmation));
-        Confirmation = Quote is null ? null : checkout.Confirm(owner, Input, Quote);
-        if (Quote is null)
-            ModelState.AddModelError("", System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
-                ? "راجع محتويات السلة وعنوان التوصيل، وجرّب تاني." : "Check your cart and delivery address, then try again.");
+        ReviewAgain = Quote is not null;
         return Page();
     }
 
+    private void SetQuote(Guid owner, Quote? quote)
+    {
+        ModelState.Remove(nameof(Confirmation));
+        Quote = quote;
+        Confirmation = quote is null ? null : checkout.Confirm(owner, quote);
+    }
 }
