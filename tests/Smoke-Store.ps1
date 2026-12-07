@@ -68,18 +68,24 @@ try {
     Confirm-Match $dashboard 'Store overview' 'owner sign-in and statistics'
     $team = Request-Store $owner '/Admin/Team'
     $staffEmail = 'qa-staff@example.invalid'
+    $staffUsername = 'qa-staff'
     $staffPassword = 'Qa!' + [guid]::NewGuid().ToString('N')
-    $team = Submit-Store $owner '/Admin/Team' $team @{ Email = $staffEmail; Password = $staffPassword }
-    Confirm-Match $team 'Staff account created' 'add staff'
-    Confirm-Match (Sign-In $staff $staffEmail $staffPassword) 'Store overview' 'staff sign-in'
+    $team = Submit-Store $owner '/Admin/Team' $team @{ Username = 'qa-staff@'; Password = $staffPassword }
+    Confirm-Match $team 'Enter a valid email address' 'reject malformed email'
+    $team = Submit-Store $owner '/Admin/Team' $team @{ Username = $staffEmail; Password = $staffPassword }
+    Confirm-Match $team 'Staff account created' 'add staff with email'
+    Confirm-Match (Sign-In $staff $staffEmail $staffPassword) 'Store overview' 'staff email sign-in'
+    $team = Submit-Store $owner '/Admin/Team' $team @{ Username = $staffUsername; Password = $staffPassword }
+    Confirm-Match $team 'Staff account created' 'add staff with username only'
+    Confirm-Match (Sign-In $staff $staffUsername $staffPassword) 'Store overview' 'staff username sign-in'
     Confirm-Status $staff '/Admin/Shipping' '302'
     Confirm-Status $staff '/Admin/Team' '302'
     $profile = Request-Store $staff '/Admin/Profile'
     $newPassword = 'Qa!' + [guid]::NewGuid().ToString('N')
     $profile = Submit-Store $staff '/Admin/Profile' $profile @{ CurrentPassword = $staffPassword; NewPassword = $newPassword; ConfirmPassword = $newPassword }
     Confirm-Match $profile 'Password updated' 'profile password change'
-    Confirm-Match (Sign-In $staff $staffEmail $newPassword) 'Store overview' 'sign-in with changed password'
-    'PASS Owner and staff login, team creation, owner-only routes and password change'
+    Confirm-Match (Sign-In $staff $staffUsername $newPassword) 'Store overview' 'sign-in with changed password'
+    'PASS Owner login, staff creation and sign-in by username or email, owner-only routes and password change'
 
     $catalog = Request-Store $owner '/Admin/Catalog'
     $catalog = Submit-Store $owner '/Admin/Catalog?handler=Create' $catalog @{
