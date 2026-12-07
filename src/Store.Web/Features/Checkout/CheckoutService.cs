@@ -40,14 +40,13 @@ public sealed record Placement(Order? Order, string? AccessToken, Quote? Updated
 public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtectionProvider protection, IConfiguration configuration)
 {
     private readonly IDataProtector quotes = protection.CreateProtector("checkout-quote.v1");
-    private sealed record Confirmation(Guid Cart, Guid Key, DateTimeOffset Expires, string Fingerprint);
+    // Older checkout pages signed the address together with the quote.
+    private sealed record Confirmation(Guid Cart, Guid Key, DateTimeOffset Expires, string Fingerprint, bool QuoteOnly = false);
 
     public bool Enabled => configuration.GetValue<bool>("Store:CashOnDelivery");
 
-    public async Task<Quote?> QuoteAsync(Guid cartId, CheckoutInput input, CancellationToken ct)
+    public async Task<Quote?> QuoteAsync(Guid cartId, CancellationToken ct)
     {
-        if (!Validator.TryValidateObject(input, new ValidationContext(input), null, true))
-            return null;
         var fee = await db.NationwideDelivery.Select(rule => rule.Fee).SingleAsync(ct);
         var cart = await carts.ReadAsync(cartId, ct);
         if (cart is null || cart.Items.Count == 0 ||
@@ -60,9 +59,9 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
             i.Variant.Price, i.Quantity)).ToArray());
     }
 
-    public string Confirm(Guid cart, CheckoutInput input, Quote quote) =>
+    public string Confirm(Guid cart, Quote quote) =>
         quotes.Protect(JsonSerializer.Serialize(new Confirmation(cart, Guid.NewGuid(),
-            DateTimeOffset.UtcNow.AddMinutes(30), Fingerprint(input, quote))));
+            DateTimeOffset.UtcNow.AddMinutes(30), Fingerprint(quote), QuoteOnly: true)));
 
     public async Task<Placement> PlaceAsync(Guid cart, CheckoutInput input, string confirmation, CancellationToken ct)
     {
@@ -100,8 +99,11 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
                 WHERE v."ProductId" = p."Id" AND i."CartId" = {cart})
             ORDER BY p."Id" FOR SHARE OF p
             """, ct);
-        var quote = await QuoteAsync(cart, input, ct);
-        if (quote is null || claim.Expires < DateTimeOffset.UtcNow || claim.Fingerprint != Fingerprint(input, quote))
+        var quote = await QuoteAsync(cart, ct);
+        if (quote is null || claim.Expires < DateTimeOffset.UtcNow)
+            return new(null, null, quote);
+        var fingerprint = claim.QuoteOnly ? Fingerprint(quote) : Fingerprint(new { input, quote });
+        if (claim.Fingerprint != fingerprint)
             return new(null, null, quote);
 
         foreach (var line in quote.Lines)
@@ -116,7 +118,7 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
             if (changed != 1)
             {
                 await tx.RollbackAsync(ct);
-                return new(null, null, await QuoteAsync(cart, input, ct));
+                return new(null, null, await QuoteAsync(cart, ct));
             }
         }
 
@@ -155,6 +157,6 @@ public sealed class CheckoutService(StoreDb db, CartService carts, IDataProtecti
         throw new InvalidOperationException("Store:OrderTokenKey is required for checkout.");
     }
 
-    private static string Fingerprint(CheckoutInput input, Quote quote) =>
-        Convert.ToHexString(Hash(JsonSerializer.Serialize(new { input, quote })));
+    private static string Fingerprint<T>(T value) =>
+        Convert.ToHexString(Hash(JsonSerializer.Serialize(value)));
 }

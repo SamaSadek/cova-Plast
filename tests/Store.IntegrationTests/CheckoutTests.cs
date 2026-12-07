@@ -83,9 +83,9 @@ public sealed class CheckoutTests
             var claims = new List<string>();
             foreach (var owner in owners)
             {
-                var quote = Assert.IsType<Quote>(await Service(setup).QuoteAsync(owner, input, default));
+                var quote = Assert.IsType<Quote>(await Service(setup).QuoteAsync(owner, default));
                 Assert.Equal(10000L, quote.ShippingFee);
-                claims.Add(Service(setup).Confirm(owner, input, quote));
+                claims.Add(Service(setup).Confirm(owner, quote));
             }
 
             async Task<Placement> Place(int index)
@@ -101,7 +101,7 @@ public sealed class CheckoutTests
             Assert.Equal(0, await setup.Orders.CountAsync());
             await setup.Variants.ExecuteUpdateAsync(v => v.SetProperty(x => x.Price, 650000L));
             await setup.Variants.ExecuteUpdateAsync(v => v.SetProperty(x => x.Price, 0L));
-            Assert.Null(await Service(setup).QuoteAsync(owners[0], input, default));
+            Assert.Null(await Service(setup).QuoteAsync(owners[0], default));
             Assert.Null((await Place(0)).Order);
             await setup.Variants.ExecuteUpdateAsync(v => v.SetProperty(x => x.Price, 650000L));
             await new StaffShipping(setup).SaveAsync(12500, "test-owner", default);
@@ -152,11 +152,11 @@ public sealed class CheckoutTests
             setup.Carts.Add(new() { Id = previewCart, ExpiresAt = DateTimeOffset.UtcNow.AddDays(1),
                 Items = [new() { VariantId = variant.Id, Quantity = 1 }] });
             await setup.SaveChangesAsync();
-            Assert.Null(await Service(setup).QuoteAsync(previewCart, input, default));
+            Assert.Null(await Service(setup).QuoteAsync(previewCart, default));
             var preview = new CheckoutService(setup, new CartService(setup, protection, new PreviewOrders(true)), protection, configuration);
-            var previewQuote = Assert.IsType<Quote>(await preview.QuoteAsync(previewCart, input, default));
+            var previewQuote = Assert.IsType<Quote>(await preview.QuoteAsync(previewCart, default));
             Assert.Equal(0, previewQuote.Subtotal);
-            var testOrder = await preview.PlaceAsync(previewCart, input, preview.Confirm(previewCart, input, previewQuote), default);
+            var testOrder = await preview.PlaceAsync(previewCart, input, preview.Confirm(previewCart, previewQuote), default);
             Assert.Equal(10000L, testOrder.Order?.Total);
 
             await using var catalogDb = new StoreDb(options);
