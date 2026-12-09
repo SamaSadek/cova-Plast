@@ -5,6 +5,7 @@
     string T(string en, string arabic) => ar ? arabic : en;
     string Money(long value) => (value / 100m).ToString("N2") + " " + T("EGP", "ج.م.");
     ViewData["Title"] = T("Order status", "حالة الطلب");
+    ViewData["TrackOrderConfirmation"] = true;
     var status = Model.Order.Status switch
     {
         OrderStatus.Placed => T("Placed", "تم الطلب"),
