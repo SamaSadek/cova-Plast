@@ -853,6 +853,8 @@ footer{
 .site-footer .footer-heading { margin: 0 0 .2rem; color: #4c6260; font-size: .75rem; font-weight: 750; text-transform: uppercase; }
 .site-footer nav a { justify-self: start; font-weight: 500; text-decoration: underline; text-underline-offset: .2em; }
 .site-footer .brand-logo { margin-block-end: .8rem; }
+.footer-social { margin-block-start: calc(.5rem + 2px); }
+.footer-social a { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid currentColor; border-radius: 50%; }
 .site-nav { margin-inline-start: auto; }
 .site-header-actions {
     display: flex;
