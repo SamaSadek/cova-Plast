@@ -19,13 +19,15 @@
     var path = request.Path.Value?.ToLowerInvariant() ?? "/";
     if (path == "/index") path = "/";
     var publicPage = StoreSearch.IsPublic(path);
+    var checkoutVisit = path == "/checkout" && HttpMethods.IsGet(request.Method);
+    var orderConfirmationVisit = ViewData["TrackOrderConfirmation"] is true;
     var catalogPage = path == "/products" && int.TryParse(request.Query["p"], out var number)
         ? Math.Clamp(number, 1, 10000) : 1;
 }
 <!doctype html>
 <html lang="@T("en", "ar")" dir="@T("ltr", "rtl")">
 <head>
-    @if (publicPage || path == "/cart")
+    @if (publicPage || path == "/cart" || checkoutVisit || orderConfirmationVisit)
     {
         <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5RRTXNP4"></script>
         <script>
@@ -33,6 +35,14 @@
             function gtag() { dataLayer.push(arguments); }
             gtag('js', new Date());
         </script>
+        @if (checkoutVisit)
+        {
+            <script>window.dataLayer.push({ event: 'checkout_view' });</script>
+        }
+        @if (orderConfirmationVisit)
+        {
+            <script>window.dataLayer.push({ event: 'order_confirmation_view' });</script>
+        }
     }
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
