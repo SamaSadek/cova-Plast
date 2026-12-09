@@ -10,6 +10,7 @@
     <a class="action" asp-page="/Orders">View pending orders</a>
 </header>
 <div class="metric-grid">
+    <article class="metric"><span>Total orders placed</span><strong>@Model.TotalOrders</strong></article>
     <a class="metric" asp-page="/Orders"><span>Pending orders</span><strong>@Model.Pending</strong></a>
     <a class="metric" asp-page="/Orders" asp-route-view="past"><span>Delivered orders</span><strong>@Model.Delivered</strong></a>
     <article class="metric"><span>Cash due</span><strong>@Money(Model.CashDue)</strong></article>
