@@ -25,6 +25,15 @@
 <!doctype html>
 <html lang="@T("en", "ar")" dir="@T("ltr", "rtl")">
 <head>
+    @if (publicPage || path == "/cart")
+    {
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5RRTXNP4"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+        </script>
+    }
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] · Cova Plast</title>
@@ -90,7 +99,17 @@
 </header>
 <main id="main">@RenderBody()</main>
 <footer class="site-footer">
-    <div><a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a><span>@T("Egypt · EGP", "مصر · جنيه مصري")</span></div>
+    <div>
+        <a asp-area="" asp-page="/Index" asp-route-lang="@language"><img class="brand-logo" src="~/images/cova.webp" width="384" height="128" alt="Cova Plast"></a>
+        <span>@T("Egypt · EGP", "مصر · جنيه مصري")</span>
+        <div class="footer-social">
+            <a href="https://www.facebook.com/profile.php?id=61597446774052" aria-label="@T("Cova Plast on Facebook", "كوفا بلاست على فيسبوك")">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                    <path d="M24 12a12 12 0 1 0-13.875 11.855v-8.388H7.078V12h3.047V9.356c0-3.008 1.792-4.669 4.533-4.669 1.313 0 2.686.235 2.686.235v2.953h-1.513c-1.49 0-1.956.925-1.956 1.874V12h3.328l-.532 3.467h-2.796v8.388A12 12 0 0 0 24 12Z" />
+                </svg>
+            </a>
+        </div>
+    </div>
     <nav aria-label="@T("Browse", "تصفح")">
         <h2 class="footer-heading">@T("Browse", "تصفح")</h2>
         <a asp-area="" asp-page="/Index" asp-route-lang="@language">@T("Home", "الرئيسية")</a>
